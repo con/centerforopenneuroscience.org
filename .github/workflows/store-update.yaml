@@ -20,7 +20,8 @@ name: Update from con-site-specific
 # The branch is this workflow's: it is rebuilt from master whenever the store
 # or master has moved.  Commits somebody else adds to it stop that (the run's
 # summary says so) until the pull request is merged or closed.  A proposal
-# closed without merging is not made again until the store moves.
+# closed without merging is not made again until the store moves -- as long
+# as its branch is left in place: the branch is how that is remembered.
 #
 # One-time setup: secret STORE_UPDATE_TOKEN, a fine-grained personal access
 # token for this repository with Contents, Pull requests and Workflows read
@@ -226,7 +227,7 @@ jobs:
           : > "$RUNNER_TEMP/images.md"
           # only what this update adds or replaces: other files of the theme
           # which datasets.datalad.org lacks are not this workflow's to explain
-          touched=$(git diff --name-only --diff-filter=AM "origin/$BASE" HEAD -- theme/static/img)
+          touched=$(git -c core.quotePath=false diff --name-only --diff-filter=AMT "origin/$BASE" HEAD -- theme/static/img)
           new=
           if [ -n "$touched" ]; then
             new=$(xargs -d '\n' git annex find --not --in=datasets.datalad.org <<<"$touched")
@@ -282,7 +283,9 @@ jobs:
           set -eu
           # The token, for these pushes only.  No hooks: git-annex's would
           # push this runner's git-annex branch too.
-          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          b64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$b64"
+          auth="AUTHORIZATION: basic $b64"
           push() {
             git -c core.hooksPath=/dev/null -c "http.https://github.com/.extraheader=$auth" \
               push -q origin "$@"
