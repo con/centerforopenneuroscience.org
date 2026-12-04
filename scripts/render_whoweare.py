@@ -16,6 +16,7 @@ import argparse
 import html
 import re
 import sys
+from urllib.parse import urlencode, urlsplit
 
 import congraph
 import render_projects  # for the projects page's own anchors
@@ -52,23 +53,22 @@ LEAD_ROLES = {"marcrel:ldr", "marcrel:led"}
 # it was true -- but the page should not hand a reader a dead link.  Google+
 # shut down in April 2019 and two entries still linked to it.
 DEFUNCT_ACCOUNTS = ("plus.google.com",)
-# contact predicate -> (css class, link text); order fixes the link order
+# Contact attributes and profile identifiers in display order.
 CONTACTS = [
     ("vcard:hasEmail", "email", "E-Mail"),
     ("vcard:hasTelephone", "phone", None),
-    ("foaf:homepage", "research", "Research Page"),
-    ("dlthings:home_page", "home", "Home Page"),
+    ("foaf:homepage", "research", "Website"),
     ("vcard:hasURL", "cv", "CV"),
     ("foaf:account", "account", None),
-    ("dlthings:github", "github", "GitHub"),
-    ("dlthings:orcid", "orcid", "ORCID"),
+    (None, "mastodon", "Mastodon"),
+    (None, "github", "GitHub"),
+    (None, "orcid", "ORCID"),
     ("foaf:weblog", "blog", "Blog"),
-    ("dlthings:scholar", "scholar", "Google Scholar"),
+    (None, "scholar", "Google Scholar"),
 ]
+MASTODON_HOSTS = {"fosstodon.org", "mas.to", "masto.ai"}
 ACCOUNT_CLASS = {"twitter.com": ("twitter", "Twitter"),
                  "x.com": ("twitter", "Twitter"),
-                 "fosstodon.org": ("mastodon", "Mastodon"),
-                 "mastodon": ("mastodon", "Mastodon"),
                  "facebook.com": ("facebook", "FaceBook"),
                  "linkedin.com": ("linkedin", "LinkedIn"),
                  "bsky.app": ("bluesky", "Bluesky")}
@@ -261,31 +261,60 @@ def phone_text(uri):
     return f"{m[1]} ({m[2]}) {m[3]}-{m[4]}" if m else v
 
 
+def is_mastodon_host(host):
+    return host in MASTODON_HOSTS or host.startswith("mastodon.")
+
+
+def profile_urls(d):
+    urls = {}
+    for ident in d.get("identifiers") or []:
+        creator = ident.get("creator")
+        if isinstance(creator, dict):
+            creator = creator.get("pid")
+        kind = ident.get("schema_type")
+        notation = ident.get("notation")
+        if not isinstance(notation, str) or not notation:
+            continue
+        if kind == "xyzri:ORCID" and creator == "ror:04fa4r544":
+            urls.setdefault("orcid", []).append(f"https://orcid.org/{notation}")
+        elif kind == "dlthings:Identifier":
+            if creator == "rrid:SCR_002630":
+                urls.setdefault("github", []).append(f"https://github.com/{notation}")
+            elif creator == "https://scholar.google.com/":
+                query = urlencode({"user": notation})
+                urls.setdefault("scholar", []).append(f"{creator}citations?{query}")
+            elif isinstance(creator, str) and creator.startswith("https://"):
+                server = creator.removeprefix("https://").rstrip("/")
+                if is_mastodon_host(server) and notation.startswith(f"https://{server}/@"):
+                    urls.setdefault("mastodon", []).append(notation)
+    return urls
+
+
 def contact_links(d):
-    out, seen_classes = [], set()
+    out, seen = [], set()
+    profiles = profile_urls(d)
     for pred, cls, label in CONTACTS:
-        for v in attrs(d, pred):
+        values = attrs(d, pred) if pred else profiles.get(cls, ())
+        for v in values:
             c, text = cls, label
             if pred == "foaf:account":
+                try:
+                    host = urlsplit(v).hostname or ""
+                except ValueError:
+                    continue
+                if (host in DEFUNCT_ACCOUNTS or is_mastodon_host(host)
+                        or host in {"github.com", "www.github.com", "scholar.google.com"}):
+                    continue
                 c, text = next(((k2, t) for host, (k2, t) in ACCOUNT_CLASS.items()
                                 if host in v), ("web", "Web"))
-            if pred == "foaf:account" and any(h in v for h in DEFUNCT_ACCOUNTS):
-                continue
             if pred == "vcard:hasTelephone":
                 text = phone_text(v)
-            # `research` and `home` both land on foaf:homepage, so the same
-            # URL could be emitted twice with the same icon
-            # A "research page" pointing at this very page is not a link.
             if v.rstrip("/").endswith("centerforopenneuroscience.org/whoweare"):
                 continue
-            # Dedupe by the rendered CLASS, not the URL.  `research`, `home`
-            # and `web` all land on foaf:homepage and all render as the same
-            # icon, so two different URLs still produce two identical-looking
-            # icons side by side -- which is what YOH's entry showed.
-            if c in seen_classes and c in ("research", "email", "github",
-                                           "orcid", "cv", "phone", "scholar"):
+            key = (c, None) if c in ("email", "orcid", "cv", "phone") else (c, v)
+            if key in seen:
                 continue
-            seen_classes.add(c)
+            seen.add(key)
             out.append(f'<a href="{html.escape(v)}" class="{c}">'
                        f'{html.escape(text or v)}</a>')
     return out
