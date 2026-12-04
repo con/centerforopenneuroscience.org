@@ -1,0 +1,290 @@
+name: Update from con-site-specific
+
+# Daily: if the record store's main has moved past the commit this site pins,
+# advance the submodule, re-render with `make run-project` (datalad run), and
+# open -- or update -- ONE pull request, from the branch store-update/main,
+# whose body is scripts/site_update_report.py's account of what changes on
+# the site.  test.yaml, gh-pages-preview.yaml and check-links.yaml then run
+# on that pull request as on any other.  Merging is a human's decision, and
+# deployment stays `make rsync_upload`.
+#
+# A logo the update adds is annexed here under a new key whose content only
+# this runner has.  scripts/register_store_urls.py records where the store
+# keeps the same bytes, on the branch store-update/git-annex, which every
+# workflow fetches (.github/actions/annex-get); store-update-merged.yaml
+# folds it into git-annex when the pull request is merged.
+#
+# A failure opens, or comments on, one issue labelled store-update-failed;
+# the next success closes it.
+#
+# One-time setup: secret STORE_UPDATE_TOKEN, a fine-grained personal access
+# token for this repository with Contents, Pull requests and Issues read and
+# write.  GITHUB_TOKEN would not do: GitHub starts no workflow for what it
+# pushes, so the pull request would never be tested or previewed.  Until the
+# secret exists the workflow only says so.
+
+on:
+  schedule:
+    - cron: '41 5 * * *'      # daily, off the hour
+  workflow_dispatch:
+    inputs:
+      store_ref:
+        description: store branch to update to
+        default: main
+
+concurrency:
+  group: store-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  STORE: sourcedata/con-site-specific
+  STORE_URL: https://github.com/ORINOCO-Lite/con-site-specific.git
+  STORE_REF: ${{ inputs.store_ref || 'main' }}
+  BRANCH: store-update/main
+  ANNEX_BRANCH: store-update/git-annex
+  BASE: master
+  BOT_NAME: con-site-bot
+  BOT_EMAIL: con-site-bot@users.noreply.github.com
+  PRODUCTION: https://centerforopenneuroscience.org/
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ secrets.STORE_UPDATE_TOKEN }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Anything new?
+        id: probe
+        run: |
+          set -eu
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::secret STORE_UPDATE_TOKEN is not set; nothing done"
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          target=$(git ls-remote "$STORE_URL" "refs/heads/$STORE_REF" | cut -f1)
+          [ -n "$target" ] || { echo "::error::the store has no branch $STORE_REF"; exit 1; }
+          pinned=$(gh api "repos/$GH_REPO/contents/$STORE?ref=$BASE" --jq .sha)
+          pr=$(gh api "repos/$GH_REPO/pulls?state=open&head=${GH_REPO%%/*}:$BRANCH" \
+                 --jq '.[0].number // empty')
+          echo "target=$target pinned=$pinned pr=${pr:-none}"
+          { echo "target=$target"; echo "pinned=$pinned"; echo "pr=$pr"; } >> "$GITHUB_OUTPUT"
+          skip() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          if [ "$target" = "$pinned" ]; then
+            # a pull request left open is stale: somebody advanced the store by hand
+            [ -z "$pr" ] || gh pr close "$pr" --comment "$BASE already pins ${target:0:7}; closing."
+            skip "$BASE already pins the store's $STORE_REF (${target:0:7})."
+          fi
+          if [ -n "$pr" ]; then
+            # commits somebody added to the branch are not ours to discard
+            others=$(gh api "repos/$GH_REPO/compare/$BASE...$BRANCH" \
+                       --jq "[.commits[] | select(.commit.committer.email != \"$BOT_EMAIL\")] | length")
+            if [ "$others" != 0 ]; then
+              skip "#$pr has $others commit(s) not made by this workflow; left alone."
+            fi
+            # already proposed, on top of the current $BASE?  Then do nothing,
+            # so that the tests and the preview do not re-run every day.
+            pr_pin=$(gh api "repos/$GH_REPO/contents/$STORE?ref=$BRANCH" --jq .sha)
+            behind=$(gh api "repos/$GH_REPO/compare/$BASE...$BRANCH" --jq .behind_by)
+            if [ "$pr_pin" = "$target" ] && [ "$behind" = 0 ]; then
+              skip "#$pr already proposes ${target:0:7} on top of the current $BASE."
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Check out ${{ env.BASE }} with the record store
+        if: steps.probe.outputs.skip == 'false'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE }}
+          fetch-depth: 0
+          submodules: true
+          token: ${{ secrets.STORE_UPDATE_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        if: steps.probe.outputs.skip == 'false'
+        with:
+          python-version: '3.13'
+
+      - name: Install requirements
+        if: steps.probe.outputs.skip == 'false'
+        run: |
+          git config --global user.name "$BOT_NAME"
+          git config --global user.email "$BOT_EMAIL"
+          pip install -q git-annex datalad tox pyyaml pelican markdown uv
+
+      - name: Fetch the site's annexed content
+        if: steps.probe.outputs.skip == 'false'
+        uses: ./.github/actions/annex-get
+
+      - name: Is production what ${{ env.BASE }} renders?
+        # The report compares with $BASE.  If production is behind $BASE, the
+        # reader should know that deploying brings more than this update.
+        # Never fails the run.
+        if: steps.probe.outputs.skip == 'false'
+        continue-on-error: true
+        run: |
+          set -eu
+          make html OUTPUTDIR="$RUNNER_TEMP/base-output" >/dev/null
+          # pelican's server, as `make serve`: it maps /projects to projects.html
+          (cd "$RUNNER_TEMP/base-output" && exec python -m pelican.server 8001) >/dev/null 2>&1 &
+          sleep 2
+          url=$(make -s --eval='print-sitediff: ; @echo $(SITEDIFF_URL)' print-sitediff)
+          uv run --quiet "$url" "$PRODUCTION" http://localhost:8001/ \
+              --also-origin "$PRODUCTION" --md "$RUNNER_TEMP/production.md" \
+              --json "$RUNNER_TEMP/production.json"
+          python - "$RUNNER_TEMP/production.json" > "$RUNNER_TEMP/production.txt" <<'EOF'
+          import json, sys
+          s = json.load(open(sys.argv[1]))["stats"]
+          if s["changed"] + s["only_a"] + s["only_b"]:
+              print(f"{s['changed']} page(s) differ, {s['only_a']} only in production, "
+                    f"{s['only_b']} only in master: deploying brings more than this update")
+          else:
+              print("production serves what master renders")
+          EOF
+          cat "$RUNNER_TEMP/production.txt"
+
+      - name: Advance the store
+        if: steps.probe.outputs.skip == 'false'
+        env:
+          TARGET: ${{ steps.probe.outputs.target }}
+          PINNED: ${{ steps.probe.outputs.pinned }}
+        run: |
+          set -eu
+          git -C "$STORE" fetch -q origin "$TARGET"
+          git -C "$STORE" checkout -q "$TARGET"
+          # the Makefile's check-store-pinned wants the pointer committed
+          # before the render, so that the run record names the store it read
+          log=$(git -C "$STORE" log --first-parent --format='- %h %s' "$PINNED..$TARGET")
+          git add "$STORE"
+          git commit -q -m "store: advance con-site-specific to ${TARGET:0:7}" -m "$log"
+
+      - name: Fetch the store's annexed content
+        if: steps.probe.outputs.skip == 'false'
+        uses: ./.github/actions/annex-get
+        with:
+          site: false
+          store: true
+
+      - name: Re-render (datalad run)
+        if: steps.probe.outputs.skip == 'false'
+        env:
+          TARGET: ${{ steps.probe.outputs.target }}
+        run: |
+          set -eu -o pipefail
+          make run-project MSG="project: re-render for con-site-specific ${TARGET:0:7}" \
+            2>&1 | tee "$RUNNER_TEMP/render.log"
+          # datalad run may `datalad update` a submodule input; it must not
+          # have moved the store past what the pull request says
+          test "$(git -C "$STORE" rev-parse HEAD)" = "$TARGET"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          tox -e projection 2>&1 | tee -a "$RUNNER_TEMP/render.log"
+          tox -e html 2>&1 | tee -a "$RUNNER_TEMP/render.log"
+
+      - name: Say where the content of new images is
+        id: images
+        if: steps.probe.outputs.skip == 'false'
+        run: |
+          set -eu -o pipefail
+          : > "$RUNNER_TEMP/images.md"
+          if [ -z "$(git annex find --not --in=datasets.datalad.org theme/static/img)" ]; then
+            echo "new=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # In a repository of its own, which has nothing but the published
+          # git-annex branch: this clone's branch also says that the runner
+          # has every file, which is nobody's business and soon untrue.
+          side="$RUNNER_TEMP/annex-side"
+          git init -q --bare "$side"
+          git -C "$side" fetch -q "$PWD" refs/remotes/origin/git-annex:refs/heads/git-annex
+          git -C "$side" annex init -q "store-update run $GITHUB_RUN_ID (ephemeral)"
+          python scripts/register_store_urls.py --annex-repo "$side" \
+            2> >(tee -a "$RUNNER_TEMP/render.log" >&2) | tee "$RUNNER_TEMP/images.md"
+          git -C "$side" annex dead -q here
+          # no hooks: git-annex's pre-push refuses until `verifyremote` is answered
+          git -C "$side" -c core.hooksPath=/dev/null push -q --force "$PWD" \
+              git-annex:refs/store-update/git-annex
+          echo "new=true" >> "$GITHUB_OUTPUT"
+
+      - name: Report
+        if: steps.probe.outputs.skip == 'false'
+        run: |
+          set -eu
+          python scripts/site_update_report.py --base "origin/$BASE" --head HEAD \
+            > "$RUNNER_TEMP/report.md"
+          git diff "origin/$BASE" HEAD > "$RUNNER_TEMP/update.patch"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.probe.outputs.skip == 'false'
+        with:
+          name: site-update-report
+          path: |
+            ${{ runner.temp }}/report.md
+            ${{ runner.temp }}/update.patch
+            ${{ runner.temp }}/render.log
+            ${{ runner.temp }}/production.md
+          if-no-files-found: ignore
+
+      - name: Push the branch, open or update the pull request
+        if: steps.probe.outputs.skip == 'false'
+        env:
+          TARGET: ${{ steps.probe.outputs.target }}
+          PR: ${{ steps.probe.outputs.pr }}
+          NEW_IMAGES: ${{ steps.images.outputs.new }}
+        run: |
+          set -eu
+          # No hooks on these pushes: git-annex's would push this runner's
+          # git-annex branch too.  The URLs go first, so that the tests the
+          # other push starts already find them.
+          push() { git -c core.hooksPath=/dev/null push -q --force origin "$@"; }
+          if [ "$NEW_IMAGES" = true ]; then
+            push "refs/store-update/git-annex:refs/heads/$ANNEX_BRANCH"
+          elif git ls-remote --exit-code origin "refs/heads/$ANNEX_BRANCH" >/dev/null; then
+            push ":refs/heads/$ANNEX_BRANCH"        # of an earlier proposal
+          fi
+          push "HEAD:refs/heads/$BRANCH"
+          title="Update from con-site-specific ${TARGET:0:7}"
+          if [ -z "$PR" ]; then
+            PR=$(gh pr create --base "$BASE" --head "$BRANCH" --title "$title" \
+                   --body "(the report follows)" | sed 's#.*/##')
+          fi
+          args=(--preview-url
+                "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/pr-preview/pr-$PR/"
+                --run-url "$RUN_URL")
+          [ ! -s "$RUNNER_TEMP/production.txt" ] \
+            || args+=(--production "$(cat "$RUNNER_TEMP/production.txt")")
+          [ ! -s "$RUNNER_TEMP/images.md" ] || args+=(--image-urls "$RUNNER_TEMP/images.md")
+          python scripts/site_update_report.py --base "origin/$BASE" --head HEAD \
+            "${args[@]}" --max-chars 60000 > "$RUNNER_TEMP/body.md"
+          gh pr edit "$PR" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+
+      - name: Close the failure issue
+        if: success() && steps.probe.outputs.skip == 'false'
+        run: |
+          for n in $(gh issue list --label store-update-failed --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Works again: $RUN_URL"
+          done
+
+      - name: Open or comment on the failure issue
+        if: failure()
+        env:
+          TARGET: ${{ steps.probe.outputs.target }}
+        run: |
+          [ -n "$GH_TOKEN" ] || exit 0
+          { echo "Updating to con-site-specific \`${TARGET:-?}\` failed: $RUN_URL"
+            echo; echo '```'
+            tail -n 60 "$RUNNER_TEMP/render.log" 2>/dev/null || echo "(no render log; see the run)"
+            echo '```'; } > "$RUNNER_TEMP/issue.md"
+          gh label create store-update-failed --color B60205 \
+            --description "The scheduled update from con-site-specific fails" 2>/dev/null || true
+          n=$(gh issue list --label store-update-failed --state open --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body-file "$RUNNER_TEMP/issue.md"
+          else
+            gh issue create --title "Site update from con-site-specific fails" \
+              --label store-update-failed --body-file "$RUNNER_TEMP/issue.md"
+          fi
