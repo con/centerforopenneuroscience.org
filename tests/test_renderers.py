@@ -1567,18 +1567,36 @@ def test_publications_end_with_their_doi():
 
 
 @pytest.mark.ai_generated
-def test_typed_orcid_contact_link():
-    """Typed ORCIDs render as links and take priority over legacy attributes."""
+def test_contact_links_use_canonical_person_identifiers():
     from render_whoweare import contact_links
 
-    person = {"identifiers": [{"schema_type": "xyzri:ORCID",
-                               "notation": "0000-0002-1500-2143"}]}
-    expected = ['<a href="https://orcid.org/0000-0002-1500-2143" '
-                'class="orcid">ORCID</a>']
-    assert contact_links(person) == expected
-    person["attributes"] = [{"predicate": "dlthings:orcid",
-                             "value": "https://orcid.org/0000-0001-6755-0259"}]
-    assert contact_links(person) == expected
-    del person["identifiers"]
+    person = {
+        "identifiers": [
+            {"schema_type": "xyzri:ORCID", "creator": "ror:04fa4r544",
+             "notation": "0000-0002-1500-2143"},
+            {"schema_type": "dlthings:Identifier", "creator": "rrid:SCR_002630",
+             "notation": "example"},
+            {"schema_type": "dlthings:Identifier", "creator": "https://fosstodon.org",
+             "notation": "https://fosstodon.org/@example"},
+            {"schema_type": "dlthings:Identifier", "creator": "https://scholar.google.com/",
+             "notation": "Example_12"},
+        ],
+        "attributes": [
+            {"predicate": "foaf:homepage", "value": "https://example.org/"},
+            {"predicate": "foaf:homepage", "value": "https://lab.example.org/"},
+            {"predicate": "foaf:homepage", "value": "https://example.org/"},
+            {"predicate": "dlthings:home_page", "value": "https://obsolete.example.org/"},
+            {"predicate": "foaf:account", "value": "https://fosstodon.org/@obsolete"},
+            {"predicate": "dlthings:github", "value": "https://github.com/obsolete"},
+            {"predicate": "dlthings:orcid", "value": "https://orcid.org/0000-0001-6755-0259"},
+            {"predicate": "dlthings:scholar", "value": "https://scholar.google.com/citations?user=obsolete"},
+        ],
+    }
     assert contact_links(person) == [
-        '<a href="https://orcid.org/0000-0001-6755-0259" class="orcid">ORCID</a>']
+        '<a href="https://example.org/" class="research">Website</a>',
+        '<a href="https://lab.example.org/" class="research">Website</a>',
+        '<a href="https://fosstodon.org/@example" class="mastodon">Mastodon</a>',
+        '<a href="https://github.com/example" class="github">GitHub</a>',
+        '<a href="https://orcid.org/0000-0002-1500-2143" class="orcid">ORCID</a>',
+        '<a href="https://scholar.google.com/citations?user=Example_12" class="scholar">Google Scholar</a>',
+    ]
