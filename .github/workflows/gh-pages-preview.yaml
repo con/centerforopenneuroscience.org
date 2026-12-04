@@ -40,17 +40,14 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Install requirements
+      - name: Install requirements and fetch annexed content
         if: github.event.action != 'closed'
         run: |
             # to please git/git-annex
             git config --global user.email "CI@example.com"
             git config --global user.name "CI almighty"
             pip install pelican markdown git-annex
-
-      - name: Fetch annexed content
-        if: github.event.action != 'closed'
-        uses: ./.github/actions/annex-get
+            scripts/annex-get site
 
       - name: Validate content HTML (XML well-formedness)
         if: github.event.action != 'closed'

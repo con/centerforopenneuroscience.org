@@ -17,12 +17,10 @@ two renderings.  This turns `git diff BASE HEAD` into a Markdown report:
 Standard library only; reads git, writes Markdown to stdout.  No network.
 
     python scripts/site_update_report.py --base origin/master --head HEAD \
-        [--preview-url URL] [--run-url URL] [--production TEXT] \
-        [--image-urls FILE] [--max-chars 60000]
+        [--run-url URL] [--image-urls FILE] [--max-chars 60000]
 
---production and --image-urls carry what only the workflow knows
-(.github/workflows/store-update.yaml): whether production still serves what
-the base renders, and where the content of newly added images was found.
+--image-urls carries what only scripts/store-update knows: where the
+content of newly added images was found.
 """
 import argparse
 import difflib
@@ -32,8 +30,6 @@ import json
 import subprocess
 import sys
 
-STORE = "sourcedata/con-site-specific"
-STORE_WEB = "https://github.com/ORINOCO-Lite/con-site-specific"
 GRAPH = "content/graph/graph.json"
 PUBS = "theme/static/data/publications.json"
 BLOCK = {"p", "div", "li", "ul", "ol", "tr", "td", "th", "br", "summary",
@@ -45,6 +41,18 @@ HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 def git(*args, cwd="."):
     return subprocess.run(["git", "-C", cwd, *args], check=True,
                           capture_output=True, text=True).stdout
+
+
+def gitmodule(what):
+    """Of the record store, the one submodule: its path, url..."""
+    name = git("config", "-f", ".gitmodules", "--get-regexp",
+               r"^submodule\..*\.path$").split()[0][len("submodule."):-len(".path")]
+    return git("config", "-f", ".gitmodules", f"submodule.{name}.{what}").strip()
+
+
+STORE = gitmodule("path")
+STORE_WEB = gitmodule("url").removesuffix(".git")
+STORE_NAME = STORE_WEB.rsplit("/", 1)[-1]
 
 
 def show(rev, path):
@@ -200,20 +208,14 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="origin/master")
     ap.add_argument("--head", default="HEAD")
-    ap.add_argument("--preview-url")
     ap.add_argument("--run-url", help="the workflow run which made the update")
-    ap.add_argument("--production", help="how production compares with the base")
     ap.add_argument("--image-urls", help="file listing where new images' content is")
     ap.add_argument("--max-chars", type=int, default=0,
                     help="truncate to this many characters (a PR body holds 65536)")
     a = ap.parse_args()
 
-    md = ["## Site update from con-site-specific", ""]
-    if a.preview_url:
-        md += [f"Preview: {a.preview_url} (deployed by the preview workflow; "
-               "compare with https://centerforopenneuroscience.org/)", ""]
-    if a.production:
-        md += [f"Compared with `{a.base.removeprefix('origin/')}`; {a.production}.", ""]
+    md = [f"## Site update from {STORE_NAME}", "",
+          f"What changes on the site, compared with `{a.base.removeprefix('origin/')}`.", ""]
     md += store_section(a.base, a.head) + [""]
     for title, body in (("Entities (graph)", graph_section(a.base, a.head)),
                         ("Publications", pubs_section(a.base, a.head)),
@@ -223,14 +225,14 @@ def main():
         with open(a.image_urls) as f:
             urls = f.read().strip()
         if urls:
-            md += ["Until somebody copies them to datasets.datalad.org, `git annex get` "
-                   "fetches the new images from where the store keeps them:", "", urls, ""]
+            md += ["Until somebody copies them to this repository's own annex remote, "
+                   "`git annex get` fetches the new images from the store's:", "", urls, ""]
     md += ["### Visible text of the changed pages", ""]
     pages = pages_section(a.base, a.head) or ["No page changed."]
     tail = ["<details><summary><code>git diff --stat</code></summary>", "", "```",
             git("diff", "--stat", a.base, a.head).rstrip(), "```", "</details>", ""]
     if a.run_url:
-        tail += [f"Made by the [Update from con-site-specific]({a.run_url}) workflow; "
+        tail += [f"Made by [scripts/store-update]({a.run_url}); "
                "the next run replaces this branch if the store moves again.  "
                "Merge with a merge commit: squashing would lose the `datalad run` record.",
                ""]

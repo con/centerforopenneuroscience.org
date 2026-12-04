@@ -16,17 +16,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install requirements
+      - name: Install requirements and fetch annexed content
         run: |
           # to please git/git-annex
           git config --global user.email "CI@example.com"
           git config --global user.name "CI almighty"
           pip install pelican linkchecker git-annex
-
-      # theme images are annexed; without their content the server
-      # gets dangling symlinks and every logo fails the check.
-      - name: Fetch annexed content
-        uses: ./.github/actions/annex-get
+          # theme images are annexed; without their content the server
+          # gets dangling symlinks and every logo fails the check.
+          scripts/annex-get site
 
       - name: Validate content HTML (XML well-formedness)
         run: python3 scripts/validate_html.py content/

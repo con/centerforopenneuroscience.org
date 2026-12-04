@@ -1,22 +1,14 @@
 name: Store update merged
 
-# store-update.yaml records where the content of a newly added logo is on
-# the branch store-update/git-annex, not on git-annex itself, so that a
-# proposal nobody merges leaves nothing in git-annex.  When its pull request
-# is merged this folds that branch into git-annex and removes it.  After a
-# close without merging the branch stays, in case the pull request is
-# reopened; the next proposal replaces or removes it.
+# Folds the URLs of the images a store update added into git-annex
+# (scripts/store-update).
 
 on:
   pull_request:
     types: [closed]
-    branches: [master]
 
 permissions:
   contents: write
-
-env:
-  ANNEX_BRANCH: store-update/git-annex
 
 jobs:
   fold:
@@ -26,36 +18,9 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      # only a repository to fetch into and push from: not the pull request's code
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
-
-      - name: Fold ${{ env.ANNEX_BRANCH }} into git-annex
-        run: |
-          set -eu
-          git ls-remote --exit-code origin "refs/heads/$ANNEX_BRANCH" >/dev/null \
-            || { echo "no $ANNEX_BRANCH: the update added no image"; exit 0; }
-          git fetch -q origin "+refs/heads/git-annex:refs/remotes/origin/git-annex" \
-              "+refs/heads/$ANNEX_BRANCH:refs/remotes/origin/$ANNEX_BRANCH"
-          # it was made from git-annex, so normally it only has to move ahead
-          if ! git push -q origin "refs/remotes/origin/$ANNEX_BRANCH:refs/heads/git-annex"; then
-            # git-annex has moved since: let git-annex merge the two, in a
-            # repository which knows nothing else
-            pip install -q git-annex
-            git config --global user.name "con-site-bot"
-            git config --global user.email "con-site-bot@users.noreply.github.com"
-            side="$RUNNER_TEMP/annex-side"
-            git init -q --bare "$side"
-            git -C "$side" fetch -q "$PWD" refs/remotes/origin/git-annex:refs/heads/git-annex \
-                "refs/remotes/origin/$ANNEX_BRANCH:refs/remotes/update/git-annex"
-            # the same repository as in store-update.yaml
-            git -C "$side" config annex.uuid 5707e0da-7e00-4c1b-9000-c0a51be5ca11
-            git -C "$side" annex init -q "store-update workflow (ephemeral)"
-            git -C "$side" annex merge -q
-            git -C "$side" annex dead -q here
-            git -C "$side" -c core.hooksPath=/dev/null push -q --force "$PWD" \
-                git-annex:refs/store-update/git-annex
-            git push -q origin refs/store-update/git-annex:refs/heads/git-annex
-          fi
-          git push -q origin ":refs/heads/$ANNEX_BRANCH"
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - run: |
+          pip install -q git-annex
+          scripts/store-update fold

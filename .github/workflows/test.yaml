@@ -35,19 +35,15 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Install requirements
+      - name: Install requirements and fetch annexed content
         run: |
           # to please git/git-annex
           git config --global user.email "CI@example.com"
           git config --global user.name "CI almighty"
           pip install git-annex tox
-
-      # theme images: the pages reference them, and the projection check
-      # compares them with the store's
-      - name: Fetch annexed content
-        uses: ./.github/actions/annex-get
-        with:
-          store: true
+          # theme images: the pages reference them, and the projection check
+          # compares them with the store's logos and portraits
+          scripts/annex-get site store
 
       - name: Pages match the pinned store
         run: tox -e projection

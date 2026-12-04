@@ -129,16 +129,15 @@ linkchecker --check-extern -f .linkcheckerrc -t 1 http://localhost:8000
   - Weekly schedule (Sundays 00:00 UTC)
 - Workflow defined in `.github/workflows/check-links.yaml`
 - Link checker configuration in `.linkcheckerrc` (ignores ResearchGate, Scholar, etc.)
-- `.github/workflows/store-update.yaml` runs daily: when con-site-specific's
-  `main` is ahead of the pinned commit it advances the submodule, re-renders
-  (`make run-project`) and opens or updates one pull request from
-  `store-update/main`, whose body (`scripts/site_update_report.py`) says what
-  changes on the site.  It needs the secret `STORE_UPDATE_TOKEN`.
-  - A logo such an update adds has its content only where the store keeps it;
-    `scripts/register_store_urls.py` records those URLs on the branch
-    `store-update/git-annex`, and `store-update-merged.yaml` folds it into
-    `git-annex` on merge.
-  - Every workflow fetches annexed content through `.github/actions/annex-get`.
+- `.github/workflows/store-update.yaml` runs `scripts/store-update` daily:
+  when the store's branch is ahead of the pinned commit it advances the
+  submodule, re-renders (`make run-project`) and opens or updates one pull
+  request from `store-update/main`, described by
+  `scripts/site_update_report.py`.  It needs the secret `STORE_UPDATE_TOKEN`.
+  A logo such an update adds gets the URLs of the store's copy registered
+  (`scripts/register_store_urls.py`) on `store-update/git-annex`, folded into
+  `git-annex` on merge.
+- Workflows fetch annexed content with `scripts/annex-get`.
 
 ### Important Notes
 
