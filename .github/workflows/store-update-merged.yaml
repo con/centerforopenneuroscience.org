@@ -23,7 +23,10 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
+      # only a repository to fetch into and push from: not the pull request's code
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
 
       - name: Fold ${{ env.ANNEX_BRANCH }} into git-annex
         env:
@@ -46,7 +49,9 @@ jobs:
               git init -q --bare "$side"
               git -C "$side" fetch -q "$PWD" refs/remotes/origin/git-annex:refs/heads/git-annex \
                   "refs/remotes/origin/$ANNEX_BRANCH:refs/remotes/update/git-annex"
-              git -C "$side" annex init -q "store-update run $GITHUB_RUN_ID (ephemeral)"
+              # the same repository as in store-update.yaml
+              git -C "$side" config annex.uuid 5707e0da-7e00-4c1b-9000-c0a51be5ca11
+              git -C "$side" annex init -q "store-update workflow (ephemeral)"
               git -C "$side" annex merge -q
               git -C "$side" annex dead -q here
               git -C "$side" -c core.hooksPath=/dev/null push -q --force "$PWD" \

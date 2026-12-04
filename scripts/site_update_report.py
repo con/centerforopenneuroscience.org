@@ -26,6 +26,7 @@ the base renders, and where the content of newly added images was found.
 """
 import argparse
 import difflib
+import html
 import html.parser
 import json
 import subprocess
@@ -104,7 +105,12 @@ def store_section(base, head):
                   "--date=short", f"{old}..{new}", cwd=STORE)
         for line in log.splitlines():
             h, d, a, s = line.split("\t", 3)
-            out.append(f"- [`{h}`]({STORE_WEB}/commit/{h}) {d} {a}: {s}")
+            # Their words, in a description GitHub renders for this
+            # repository: as code, so that "#12" links nowhere, "@name"
+            # notifies nobody and markup stays text.
+            s = s.replace("`", "'")
+            a = html.escape(a.replace("@", "@ "))
+            out.append(f"- [`{h}`]({STORE_WEB}/commit/{h}) {d} {a}: `{s}`")
     except subprocess.CalledProcessError:
         out.append("- (store history not available in this checkout)")
     return out
@@ -219,17 +225,28 @@ def main():
         if urls:
             md += ["Until somebody copies them to datasets.datalad.org, `git annex get` "
                    "fetches the new images from where the store keeps them:", "", urls, ""]
-    md += ["### Visible text of the changed pages", ""] + (pages_section(a.base, a.head)
-                                                         or ["No page changed."]) + [""]
-    md += ["<details><summary><code>git diff --stat</code></summary>", "", "```",
-           git("diff", "--stat", a.base, a.head).rstrip(), "```", "</details>", ""]
+    md += ["### Visible text of the changed pages", ""]
+    pages = pages_section(a.base, a.head) or ["No page changed."]
+    tail = ["<details><summary><code>git diff --stat</code></summary>", "", "```",
+            git("diff", "--stat", a.base, a.head).rstrip(), "```", "</details>", ""]
     if a.run_url:
-        md += [f"Made by the [Update from con-site-specific]({a.run_url}) workflow; "
-               "the next run replaces this branch if the store moves again.", ""]
-    text = "\n".join(md)
-    if a.max_chars and len(text) > a.max_chars:
-        text = (text[:a.max_chars - 200]
-                + "\n\n...truncated; the full report is the run's `site-update-report` artifact.\n")
+        tail += [f"Made by the [Update from con-site-specific]({a.run_url}) workflow; "
+               "the next run replaces this branch if the store moves again.  "
+               "Merge with a merge commit: squashing would lose the `datalad run` record.",
+               ""]
+    # Too long for a pull request's description: leave out whole pages, last
+    # first, never part of one -- a cut inside a collapsed block would hide
+    # the notice and leave the block open.
+    text, dropped = "\n".join(md + pages + tail), 0
+    while a.max_chars and len(text) > a.max_chars and pages:
+        while pages and not pages[-1].startswith("<details>"):
+            pages.pop()
+        if pages:
+            pages.pop()
+            dropped += 1
+        note = [f"...and {dropped} more page(s), left out for length; the full report "
+                "is the run's `site-update-report` artifact.", ""]
+        text = "\n".join(md + pages + note + tail)
     sys.stdout.write(text)
 
 

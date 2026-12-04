@@ -30,9 +30,11 @@ Standard library only.
 """
 import argparse
 import hashlib
+import http.client
 import pathlib
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,8 +48,11 @@ REMOTE = "datasets.datalad.org"
 
 
 def run(*cmd, cwd=HERE):
-    return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True,
-                          text=True).stdout
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    if r.returncode:
+        sys.stderr.write(r.stderr)
+        sys.exit(f"error: {' '.join(cmd)} failed")
+    return r.stdout
 
 
 def md5(path):
@@ -70,12 +75,19 @@ def answers(url, size):
     """Does `url` serve something of `size` bytes?"""
     req = urllib.request.Request(url, method="HEAD",
                                  headers={"User-Agent": "con-store-update"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310
-            n = r.headers.get("Content-Length")
-            return r.status == 200 and (n is None or int(n) == size)
-    except (urllib.error.URLError, TimeoutError, ValueError):
-        return False
+    for attempt in (1, 2):          # either host has spells of 502s
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310
+                n = r.headers.get("Content-Length")
+                return r.status == 200 and (n is None or int(n) == size)
+        except urllib.error.HTTPError as e:
+            if e.code < 500:
+                return False
+        except (OSError, http.client.HTTPException, ValueError):
+            pass
+        if attempt == 1:
+            time.sleep(10)
+    return False
 
 
 def store_files(store):
