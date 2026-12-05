@@ -1,0 +1,49 @@
+name: Update from con-site-specific
+
+# Daily: when the record store is ahead of the pinned commit, re-render and
+# open or update one pull request (scripts/store-update).  Needs the secret
+# STORE_UPDATE_TOKEN: a fine-grained token for this repository with Contents,
+# Pull requests and Workflows read and write.  (GITHUB_TOKEN would not do:
+# GitHub starts no workflow for what it pushes.)
+
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+
+concurrency: store-update
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+          # only the two steps which talk to GitHub get the token
+          persist-credentials: false
+
+      - id: probe
+        run: scripts/store-update probe
+        env:
+          GH_TOKEN: ${{ secrets.STORE_UPDATE_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        if: steps.probe.outputs.todo
+        with:
+          python-version: '3.13'
+
+      - if: steps.probe.outputs.todo
+        run: |
+          pip install -q git-annex datalad tox pyyaml
+          scripts/store-update render
+
+      - if: steps.probe.outputs.todo
+        run: scripts/store-update publish
+        env:
+          GH_TOKEN: ${{ secrets.STORE_UPDATE_TOKEN }}
