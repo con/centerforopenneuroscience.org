@@ -21,8 +21,11 @@ set -eu -o pipefail
 
 BRANCH="store-update/main"
 ANNEX_BRANCH="store-update/git-annex"
-BOT_NAME=con-site-bot
 BOT_EMAIL=con-site-bot@users.noreply.github.com
+# Who commits, in the environment and not in a repository's configuration:
+# the submodule and the repository made for git-annex need it as well.
+export GIT_AUTHOR_NAME=con-site-bot GIT_AUTHOR_EMAIL=$BOT_EMAIL
+export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL
 # the repository the URLs are registered in is always "the same" one, so
 # that git-annex's list of repositories does not grow with every run
 ANNEX_UUID=5707e0da-7e00-4c1b-9000-c0a51be5ca11
@@ -45,8 +48,6 @@ annex_side() {  # DIR REF...
   local dir=$1; shift
   git init -q --bare "$dir"
   git -C "$dir" fetch -q "$PWD" "$@"
-  git -C "$dir" config user.name "$BOT_NAME"
-  git -C "$dir" config user.email "$BOT_EMAIL"
   git -C "$dir" config annex.uuid "$ANNEX_UUID"
   git -C "$dir" annex init -q "store-update (ephemeral)"
 }
@@ -106,8 +107,6 @@ render() {
   local base target pinned new side
   { read -r base; read -r target; } < "$STATE/todo"
   pinned=$(git rev-parse "HEAD:$store")
-  git config user.name "$BOT_NAME"
-  git config user.email "$BOT_EMAIL"
 
   git -C "$store" fetch -q origin "$target"
   git -C "$store" merge-base --is-ancestor "$pinned" "$target" \
