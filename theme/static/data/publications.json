@@ -341,6 +341,76 @@
  },
  "publications": [
   {
+   "title": "ORINOCO and ORINOCO-Lite",
+   "url": "https://datasets.datalad.org/centerforopenneuroscience/talks/2026-linkml-orinoco.html",
+   "date": "2026-12-03",
+   "year": "2026",
+   "type": "talk",
+   "venue": "Virtual LinkML Symposium 2026",
+   "authors": [
+    [
+     "John Lee",
+     "/whoweare#john_lee_"
+    ],
+    [
+     "Yaroslav O. Halchenko",
+     "/whoweare#yaroslav_o_halchenko_"
+    ]
+   ],
+   "authors_complete": true,
+   "authors_count": 2,
+   "preprint": false,
+   "accession": null,
+   "doi": "10.5281/zenodo.24787902",
+   "projects": [
+    "orinoco-lite"
+   ],
+   "people": [
+    "john-lee",
+    "yaroslav-halchenko"
+   ],
+   "objectives": [
+    "self-hosted-it"
+   ],
+   "pdf": null,
+   "video": null,
+   "preprint_url": null,
+   "datasets": []
+  },
+  {
+   "title": "From Pydantic to LinkML without changing the schema: migrating the DANDI archive metadata models",
+   "url": "https://datasets.datalad.org/centerforopenneuroscience/talks/2026-linkml-dandi-schema.html",
+   "date": "2026-12-03",
+   "year": "2026",
+   "type": "talk",
+   "venue": "Virtual LinkML Symposium 2026",
+   "authors": [
+    [
+     "Yaroslav O. Halchenko",
+     "/whoweare#yaroslav_o_halchenko_"
+    ]
+   ],
+   "authors_complete": true,
+   "authors_count": 1,
+   "preprint": false,
+   "accession": null,
+   "doi": "10.5281/zenodo.24789455",
+   "projects": [
+    "dandi"
+   ],
+   "people": [
+    "yaroslav-halchenko"
+   ],
+   "objectives": [
+    "87be5fa3-80fb-4221-8406-2ddd40fb1fd1",
+    "self-hosted-it"
+   ],
+   "pdf": null,
+   "video": null,
+   "preprint_url": null,
+   "datasets": []
+  },
+  {
    "title": "Benchmarking ITU-T T.261 against established codecs on extracellular electrophysiology, with a public comment on DICOM Supplement 253",
    "url": "https://doi.org/10.5281/zenodo.23968879",
    "date": "2026-11-05",
