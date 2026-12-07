@@ -1,0 +1,31 @@
+#!/bin/bash
+# Fetch annexed content in CI:  scripts/annex-get [site] [store]
+#   site   the theme's images
+#   store  the record store's logos and portraits (the submodule must be
+#          checked out at the commit whose content is wanted)
+# Where the content is comes from each repository's git-annex branch.
+set -eu
+
+for what; do
+  case $what in
+    site)
+      # Also any */git-annex: an image a store update has just added is, until
+      # the update is merged, described on store-update/git-annex
+      # (scripts/store-update), and git-annex merges every ref of that name.
+      git fetch -q origin '+refs/heads/git-annex:refs/remotes/origin/git-annex' \
+          '+refs/heads/*/git-annex:refs/remotes/origin/*/git-annex'
+      git annex init -q
+      git -c annex.retry=5 annex get theme/static
+      ;;
+    store)
+      store=$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | cut -d' ' -f2)
+      git -C "$store" fetch -q origin '+refs/heads/git-annex:refs/remotes/origin/git-annex'
+      git -C "$store" annex init -q
+      git -C "$store" -c annex.retry=5 annex get content
+      ;;
+    *)
+      echo "usage: $0 [site] [store]" >&2
+      exit 2
+      ;;
+  esac
+done

@@ -1,0 +1,26 @@
+name: Store update merged
+
+# Folds the URLs of the images a store update added into git-annex
+# (scripts/store-update).
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  fold:
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.ref == 'store-update/main' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - run: |
+          pip install -q git-annex
+          scripts/store-update fold

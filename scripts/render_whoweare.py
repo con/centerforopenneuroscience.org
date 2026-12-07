@@ -66,7 +66,6 @@ CONTACTS = [
     ("foaf:weblog", "blog", "Blog"),
     (None, "scholar", "Google Scholar"),
 ]
-MASTODON_HOSTS = {"fosstodon.org", "mas.to", "masto.ai"}
 ACCOUNT_CLASS = {"twitter.com": ("twitter", "Twitter"),
                  "x.com": ("twitter", "Twitter"),
                  "facebook.com": ("facebook", "FaceBook"),
@@ -261,10 +260,6 @@ def phone_text(uri):
     return f"{m[1]} ({m[2]}) {m[3]}-{m[4]}" if m else v
 
 
-def is_mastodon_host(host):
-    return host in MASTODON_HOSTS or host.startswith("mastodon.")
-
-
 def profile_urls(d):
     urls = {}
     for ident in d.get("identifiers") or []:
@@ -280,13 +275,12 @@ def profile_urls(d):
         elif kind == "dlthings:Identifier":
             if creator == "rrid:SCR_002630":
                 urls.setdefault("github", []).append(f"https://github.com/{notation}")
-            elif creator == "https://scholar.google.com/":
+            elif creator == "xyzrins:organizations/google-scholar":
                 query = urlencode({"user": notation})
-                urls.setdefault("scholar", []).append(f"{creator}citations?{query}")
-            elif isinstance(creator, str) and creator.startswith("https://"):
-                server = creator.removeprefix("https://").rstrip("/")
-                if is_mastodon_host(server) and notation.startswith(f"https://{server}/@"):
-                    urls.setdefault("mastodon", []).append(notation)
+                urls.setdefault("scholar", []).append(f"https://scholar.google.com/citations?{query}")
+            elif (creator == "xyzrins:organizations/fosstodon"
+                  and notation.startswith("https://fosstodon.org/@")):
+                urls.setdefault("mastodon", []).append(notation)
     return urls
 
 
@@ -302,7 +296,7 @@ def contact_links(d):
                     host = urlsplit(v).hostname or ""
                 except ValueError:
                     continue
-                if (host in DEFUNCT_ACCOUNTS or is_mastodon_host(host)
+                if (host in DEFUNCT_ACCOUNTS or host == "fosstodon.org"
                         or host in {"github.com", "www.github.com", "scholar.google.com"}):
                     continue
                 c, text = next(((k2, t) for host, (k2, t) in ACCOUNT_CLASS.items()

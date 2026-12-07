@@ -1,0 +1,197 @@
+#!/bin/bash
+# Propose this site's update when the record store (the submodule) has moved.
+# Run by .github/workflows/store-update.yaml and store-update-merged.yaml:
+#
+#   store-update probe    is there anything to propose?  (needs GH_TOKEN)
+#   store-update render   advance the store, re-render, describe the change
+#   store-update publish  push the branch, open or update the pull request
+#                         (needs GH_TOKEN)
+#   store-update fold     after the merge: store-update/git-annex -> git-annex
+#
+# The branch store-update/main is this script's: it is rebuilt from the
+# default branch whenever that or the store has moved.  It is left alone
+# while it has commits by somebody else, and a proposal closed without
+# merging is not repeated while its branch exists.
+#
+# A logo the update adds is annexed here under a key whose content only the
+# runner has.  `render` registers, for that key, the URLs at which the store's
+# remotes serve the same bytes (scripts/register_store_urls.py), on the branch
+# store-update/git-annex, which scripts/annex-get fetches.
+set -eu -o pipefail
+
+BRANCH="store-update/main"
+ANNEX_BRANCH="store-update/git-annex"
+BOT_EMAIL=con-site-bot@users.noreply.github.com
+# Who commits, in the environment and not in a repository's configuration:
+# the submodule and the repository made for git-annex need it as well.
+export GIT_AUTHOR_NAME=con-site-bot GIT_AUTHOR_EMAIL=$BOT_EMAIL
+export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL
+# the repository the URLs are registered in is always "the same" one, so
+# that git-annex's list of repositories does not grow with every run
+ANNEX_UUID=5707e0da-7e00-4c1b-9000-c0a51be5ca11
+STATE=${RUNNER_TEMP:-${TMPDIR:-/tmp}}/store-update
+
+say() { echo "$*" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
+die() { echo "::error::$*" >&2; exit 1; }
+api() { gh api "$@"; }
+
+# the store, as .gitmodules has it
+store_name=$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | cut -d' ' -f1)
+store_name=${store_name#submodule.}; store_name=${store_name%.path}
+store=$(git config -f .gitmodules "submodule.$store_name.path")
+store_url=$(git config -f .gitmodules "submodule.$store_name.url")
+store_branch=$(git config -f .gitmodules "submodule.$store_name.branch")
+
+# A bare repository with nothing but the published git-annex branch: what is
+# recorded there does not include what this clone knows about itself.
+annex_side() {  # DIR REF...
+  local dir=$1; shift
+  git init -q --bare "$dir"
+  git -C "$dir" fetch -q "$PWD" "$@"
+  git -C "$dir" config annex.uuid "$ANNEX_UUID"
+  git -C "$dir" annex init -q "store-update (ephemeral)"
+}
+
+# ... and back, as refs/store-update/git-annex of this clone.  No hooks:
+# git-annex's pre-push refuses until `git annex verifyremote` is answered.
+annex_side_done() {  # DIR
+  git -C "$1" annex dead -q here
+  git -C "$1" -c core.hooksPath=/dev/null push -q --force "$PWD" \
+      git-annex:refs/store-update/git-annex
+}
+
+probe() {
+  : "${GH_TOKEN:?is not set (secret STORE_UPDATE_TOKEN)}"
+  local base target pinned pr tip
+  base=$(api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
+  [ "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$base")" ] \
+    || die "run this from $base"
+  target=$(git ls-remote "$store_url" "refs/heads/$store_branch" | cut -f1)
+  [ -n "$target" ] || die "$store_url has no branch $store_branch"
+  pinned=$(git rev-parse "HEAD:$store")
+  pr=$(api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY%%/*}:$BRANCH" \
+         --jq '.[0].number // empty')
+  tip=$(git rev-parse -q --verify "origin/$BRANCH" || true)
+
+  if [ "$target" = "$pinned" ]; then
+    if [ -n "$pr" ]; then   # stale: somebody advanced the store by hand
+      api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
+        -f body="$base already pins ${target:0:7}; closing." >/dev/null
+      api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f state=closed >/dev/null
+    fi
+    say "$base already pins the store's $store_branch (${target:0:7})."
+    return
+  fi
+  if [ -n "$tip" ]; then
+    local proposed=false
+    [ "$(git rev-parse "$tip:$store")" != "$target" ] || proposed=true
+    if [ -z "$pr" ]; then
+      if $proposed; then
+        say "The update to ${target:0:7} was proposed and closed; waiting for the store to move."
+        return
+      fi
+    elif git log --format=%ce "origin/$base..$tip" | grep -qvxF "$BOT_EMAIL"; then
+      say "#$pr has commits not made by this workflow; left alone."
+      return
+    elif $proposed && git merge-base --is-ancestor "origin/$base" "$tip"; then
+      say "#$pr already proposes ${target:0:7} on top of the current $base."
+      return
+    fi
+  fi
+  mkdir -p "$STATE"
+  printf '%s\n' "$base" "$target" "$pr" "$tip" > "$STATE/todo"
+  echo "todo=true" >> "${GITHUB_OUTPUT:-/dev/null}"
+}
+
+render() {
+  local base target pinned new side
+  { read -r base; read -r target; } < "$STATE/todo"
+  pinned=$(git rev-parse "HEAD:$store")
+
+  git -C "$store" fetch -q origin "$target"
+  git -C "$store" merge-base --is-ancestor "$pinned" "$target" \
+    || die "the store's ${target:0:7} does not contain the pinned ${pinned:0:7}"
+  git -C "$store" checkout -q "$target"
+  # The pointer is committed before the render (the Makefile's
+  # check-store-pinned).  The store's commit subjects stay out of the
+  # message: a "fixes #12" among them would close this repository's issue.
+  git add "$store"
+  git commit -q -m "store: advance $(basename "$store") to ${target:0:7}" \
+    -m "${store_url%.git}/compare/$pinned...$target"
+
+  scripts/annex-get site store
+  make run-project MSG="project: re-render for $(basename "$store") ${target:0:7}"
+  # datalad run may update a submodule it is given as input
+  [ "$(git -C "$store" rev-parse HEAD)" = "$target" ] || die "the store moved during the render"
+  [ -z "$(git status --porcelain --untracked-files=no)" ] || die "the render left changes uncommitted"
+  tox -e projection,html
+
+  # images this update adds or replaces, with no copy but the runner's
+  new=$(git -c core.quotePath=false diff --name-only --diff-filter=AMT "origin/$base" HEAD \
+          -- theme/static/img | xargs -r -d '\n' git annex find --not --copies=2)
+  : > "$STATE/images.md"
+  if [ -n "$new" ]; then
+    side=$STATE/annex
+    annex_side "$side" refs/remotes/origin/git-annex:refs/heads/git-annex
+    xargs -d '\n' python3 scripts/register_store_urls.py --annex-repo "$side" \
+      <<<"$new" | tee "$STATE/images.md"
+    annex_side_done "$side"
+  fi
+
+  python3 scripts/site_update_report.py --base "origin/$base" --head HEAD \
+    --image-urls "$STATE/images.md" --max-chars 60000 \
+    ${GITHUB_RUN_ID:+--run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"} \
+    > "$STATE/body.md"
+  say "$(cat "$STATE/body.md")"
+}
+
+publish() {
+  : "${GH_TOKEN:?is not set (secret STORE_UPDATE_TOKEN)}"
+  local base target pr tip b64 title
+  { read -r base; read -r target; read -r pr; read -r tip; } < "$STATE/todo"
+  # the token, for these pushes only; no hooks, which would push git-annex
+  b64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+  echo "::add-mask::$b64"
+  push() {
+    git -c core.hooksPath=/dev/null \
+        -c "http.$GITHUB_SERVER_URL/.extraheader=AUTHORIZATION: basic $b64" \
+        push -q origin "$@"
+  }
+  # the URLs first, so that the tests the other push starts find them
+  if git rev-parse -q --verify refs/store-update/git-annex >/dev/null; then
+    push --force "refs/store-update/git-annex:refs/heads/$ANNEX_BRANCH"
+  elif git rev-parse -q --verify "origin/$ANNEX_BRANCH" >/dev/null; then
+    push ":refs/heads/$ANNEX_BRANCH"    # of an earlier proposal
+  fi
+  # replaces the branch the probe saw, and nothing pushed since
+  push "--force-with-lease=refs/heads/$BRANCH:$tip" "HEAD:refs/heads/$BRANCH"
+
+  title="Update from $(basename "$store") ${target:0:7}"
+  if [ -n "$pr" ]; then
+    api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f title="$title" \
+      -F body=@"$STATE/body.md" >/dev/null
+  else
+    pr=$(api "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -f head="$BRANCH" \
+           -f base="$base" -F body=@"$STATE/body.md" --jq .number)
+  fi
+  say "Proposed in #$pr."
+}
+
+fold() {
+  local side=$STATE/annex
+  git fetch -q origin '+refs/heads/git-annex:refs/remotes/origin/git-annex'
+  git fetch -q origin "+refs/heads/$ANNEX_BRANCH:refs/remotes/origin/$ANNEX_BRANCH" \
+    || { say "No $ANNEX_BRANCH: the update added no image."; return; }
+  mkdir -p "$STATE"
+  annex_side "$side" refs/remotes/origin/git-annex:refs/heads/git-annex \
+      "refs/remotes/origin/$ANNEX_BRANCH:refs/remotes/update/git-annex"
+  git -C "$side" annex merge -q
+  annex_side_done "$side"
+  git push -q origin refs/store-update/git-annex:refs/heads/git-annex \
+      ":refs/heads/$ANNEX_BRANCH"
+}
+
+case ${1:-} in
+  probe|render|publish|fold) "$1" ;;
+  *) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0" >&2; exit 2 ;;
+esac

@@ -1576,9 +1576,9 @@ def test_contact_links_use_canonical_person_identifiers():
              "notation": "0000-0002-1500-2143"},
             {"schema_type": "dlthings:Identifier", "creator": "rrid:SCR_002630",
              "notation": "example"},
-            {"schema_type": "dlthings:Identifier", "creator": "https://fosstodon.org",
+            {"schema_type": "dlthings:Identifier", "creator": "xyzrins:organizations/fosstodon",
              "notation": "https://fosstodon.org/@example"},
-            {"schema_type": "dlthings:Identifier", "creator": "https://scholar.google.com/",
+            {"schema_type": "dlthings:Identifier", "creator": "xyzrins:organizations/google-scholar",
              "notation": "Example_12"},
         ],
         "attributes": [
