@@ -1,0 +1,52 @@
+[
+  {
+    "scheme": "Mastodon profile",
+    "creator": "http://www.wikidata.org/entity/Q115223367",
+    "schema_type": "dlthings:Identifier",
+    "label": "Mastodon",
+    "css_class": "mastodon",
+    "webfinger": [
+      {
+        "resource": "acct:yarikoptic@fosstodon.org",
+        "notation": "https://fosstodon.org/@yarikoptic",
+        "url": "https://fosstodon.org/@yarikoptic"
+      }
+    ],
+    "creator_aliases": [
+      "xyzrins:organizations/fosstodon"
+    ]
+  },
+  {
+    "scheme": "GitHub account",
+    "creator": "rrid:SCR_002630",
+    "schema_type": "dlthings:Identifier",
+    "label": "GitHub",
+    "css_class": "github",
+    "wikidata_property": "P2037",
+    "source_revision": 2569576159,
+    "formatter": "https://github.com/$1"
+  },
+  {
+    "scheme": "ORCID iD",
+    "creator": "ror:04fa4r544",
+    "schema_type": "xyzri:ORCID",
+    "label": "ORCID",
+    "css_class": "orcid",
+    "wikidata_property": "P496",
+    "source_revision": 2576746370,
+    "formatter": "https://orcid.org/$1"
+  },
+  {
+    "scheme": "Google Scholar author ID",
+    "creator": "rrid:SCR_008878",
+    "schema_type": "dlthings:Identifier",
+    "label": "Google Scholar",
+    "css_class": "scholar",
+    "wikidata_property": "P1960",
+    "source_revision": 2556475520,
+    "formatter": "https://scholar.google.com/citations?user=$1",
+    "creator_aliases": [
+      "xyzrins:organizations/google-scholar"
+    ]
+  }
+]

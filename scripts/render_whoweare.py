@@ -16,10 +16,11 @@ import argparse
 import html
 import re
 import sys
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlsplit
 
 import congraph
 import render_projects  # for the projects page's own anchors
+from profile_links import account_hosts, profile_links
 from conrecords import (
     INTROS,
     RECORDS,
@@ -58,13 +59,11 @@ CONTACTS = [
     ("vcard:hasEmail", "email", "E-Mail"),
     ("vcard:hasTelephone", "phone", None),
     ("foaf:homepage", "research", "Website"),
+    ("foaf:page", "web", "Profile"),
     ("vcard:hasURL", "cv", "CV"),
     ("foaf:account", "account", None),
-    (None, "mastodon", "Mastodon"),
-    (None, "github", "GitHub"),
-    (None, "orcid", "ORCID"),
+    (None, None, None),
     ("foaf:weblog", "blog", "Blog"),
-    (None, "scholar", "Google Scholar"),
 ]
 ACCOUNT_CLASS = {"twitter.com": ("twitter", "Twitter"),
                  "x.com": ("twitter", "Twitter"),
@@ -260,44 +259,18 @@ def phone_text(uri):
     return f"{m[1]} ({m[2]}) {m[3]}-{m[4]}" if m else v
 
 
-def profile_urls(d):
-    urls = {}
-    for ident in d.get("identifiers") or []:
-        creator = ident.get("creator")
-        if isinstance(creator, dict):
-            creator = creator.get("pid")
-        kind = ident.get("schema_type")
-        notation = ident.get("notation")
-        if not isinstance(notation, str) or not notation:
-            continue
-        if kind == "xyzri:ORCID" and creator == "ror:04fa4r544":
-            urls.setdefault("orcid", []).append(f"https://orcid.org/{notation}")
-        elif kind == "dlthings:Identifier":
-            if creator == "rrid:SCR_002630":
-                urls.setdefault("github", []).append(f"https://github.com/{notation}")
-            elif creator == "xyzrins:organizations/google-scholar":
-                query = urlencode({"user": notation})
-                urls.setdefault("scholar", []).append(f"https://scholar.google.com/citations?{query}")
-            elif (creator == "xyzrins:organizations/fosstodon"
-                  and notation.startswith("https://fosstodon.org/@")):
-                urls.setdefault("mastodon", []).append(notation)
-    return urls
-
-
 def contact_links(d):
     out, seen = [], set()
-    profiles = profile_urls(d)
+    migrated_hosts = account_hosts()
     for pred, cls, label in CONTACTS:
-        values = attrs(d, pred) if pred else profiles.get(cls, ())
-        for v in values:
-            c, text = cls, label
+        links = ((cls, label, value) for value in attrs(d, pred)) if pred else profile_links(d)
+        for c, text, v in links:
             if pred == "foaf:account":
                 try:
                     host = urlsplit(v).hostname or ""
                 except ValueError:
                     continue
-                if (host in DEFUNCT_ACCOUNTS or host == "fosstodon.org"
-                        or host in {"github.com", "www.github.com", "scholar.google.com"}):
+                if host in DEFUNCT_ACCOUNTS or host.removeprefix("www.") in migrated_hosts:
                     continue
                 c, text = next(((k2, t) for host, (k2, t) in ACCOUNT_CLASS.items()
                                 if host in v), ("web", "Web"))

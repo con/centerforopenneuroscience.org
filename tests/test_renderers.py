@@ -1576,15 +1576,16 @@ def test_contact_links_use_canonical_person_identifiers():
              "notation": "0000-0002-1500-2143"},
             {"schema_type": "dlthings:Identifier", "creator": "rrid:SCR_002630",
              "notation": "example"},
-            {"schema_type": "dlthings:Identifier", "creator": "xyzrins:organizations/fosstodon",
-             "notation": "https://fosstodon.org/@example"},
-            {"schema_type": "dlthings:Identifier", "creator": "xyzrins:organizations/google-scholar",
+            {"schema_type": "dlthings:Identifier", "creator": "http://www.wikidata.org/entity/Q115223367",
+             "notation": "https://fosstodon.org/@yarikoptic"},
+            {"schema_type": "dlthings:Identifier", "creator": "rrid:SCR_008878",
              "notation": "Example_12"},
         ],
         "attributes": [
             {"predicate": "foaf:homepage", "value": "https://example.org/"},
             {"predicate": "foaf:homepage", "value": "https://lab.example.org/"},
             {"predicate": "foaf:homepage", "value": "https://example.org/"},
+            {"predicate": "foaf:page", "value": "https://university.example.org/people/example"},
             {"predicate": "dlthings:home_page", "value": "https://obsolete.example.org/"},
             {"predicate": "foaf:account", "value": "https://fosstodon.org/@obsolete"},
             {"predicate": "dlthings:github", "value": "https://github.com/obsolete"},
@@ -1595,8 +1596,52 @@ def test_contact_links_use_canonical_person_identifiers():
     assert contact_links(person) == [
         '<a href="https://example.org/" class="research">Website</a>',
         '<a href="https://lab.example.org/" class="research">Website</a>',
-        '<a href="https://fosstodon.org/@example" class="mastodon">Mastodon</a>',
+        '<a href="https://university.example.org/people/example" class="web">Profile</a>',
+        '<a href="https://fosstodon.org/@yarikoptic" class="mastodon">Mastodon</a>',
         '<a href="https://github.com/example" class="github">GitHub</a>',
         '<a href="https://orcid.org/0000-0002-1500-2143" class="orcid">ORCID</a>',
         '<a href="https://scholar.google.com/citations?user=Example_12" class="scholar">Google Scholar</a>',
+    ]
+
+
+@pytest.mark.ai_generated
+def test_profile_link_scheme_can_be_added_as_data(monkeypatch):
+    import profile_links
+    from render_whoweare import contact_links
+
+    def unexpected_fetch(url):
+        pytest.fail(f"Rendering tried to fetch {url}")
+
+    monkeypatch.setattr(profile_links, "read_json", unexpected_fetch)
+    monkeypatch.setattr(profile_links, "PROFILE_RULES", [{
+        "creator": "xyzrins:organizations/example",
+        "schema_type": "dlthings:Identifier",
+        "css_class": "web",
+        "label": "Example account",
+        "wikidata_property": "P0",
+        "formatter": "https://example.org/people/$1",
+    }])
+    person = {"identifiers": [{
+        "creator": "xyzrins:organizations/example",
+        "schema_type": "dlthings:Identifier",
+        "notation": "name/2",
+    }]}
+    assert contact_links(person) == [
+        '<a href="https://example.org/people/name%2F2" class="web">Example account</a>',
+    ]
+
+
+@pytest.mark.ai_generated
+def test_profile_links_support_the_previous_issuer_ids():
+    from render_whoweare import contact_links
+
+    person = {"identifiers": [
+        {"creator": "xyzrins:organizations/fosstodon", "schema_type": "dlthings:Identifier",
+         "notation": "https://fosstodon.org/@yarikoptic"},
+        {"creator": "xyzrins:organizations/google-scholar", "schema_type": "dlthings:Identifier",
+         "notation": "gh_KorwAAAAJ"},
+    ]}
+    assert contact_links(person) == [
+        '<a href="https://fosstodon.org/@yarikoptic" class="mastodon">Mastodon</a>',
+        '<a href="https://scholar.google.com/citations?user=gh_KorwAAAAJ" class="scholar">Google Scholar</a>',
     ]
