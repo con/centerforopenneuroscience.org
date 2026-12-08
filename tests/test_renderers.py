@@ -174,7 +174,7 @@ def test_every_person_renders_a_portrait_at_its_own_path(whoweare):
 
 
 @pytest.mark.ai_generated
-@pytest.mark.parametrize("page,n", [("render_whoweare.py", 44),
+@pytest.mark.parametrize("page,n", [("render_whoweare.py", 45),
                                     ("render_projects.py", 47)])
 def test_expected_entry_count(page, n):
     """A guard against silent loss, so the number moves only on purpose.
@@ -191,7 +191,8 @@ def test_expected_entry_count(page, n):
     44 -> 45 with Russ Poldrack and svgtune; 40 -> 43 with Kitware's
     Jacob Nesbitt, Roni Choudhury and Mike Grauer; 43 -> 44 with Camille
     Maumet; 45 -> 46 with datasets.datalad.org, and 46 -> 47 when ReproNim
-    got a section of its own."""
+    got a section of its own. The People page went from 44 to 45 when
+    Dorota Jarecka joined the Collaborators section."""
     out = run(page).stdout
     tag = "h3" if "whoweare" in page else "h2"
     assert len(re.findall(rf"<{tag}[^>]*>", out)) == n
@@ -1564,3 +1565,84 @@ def test_publications_end_with_their_doi():
     assert meta.endswith(
         '<a class="pub-doi" href="https://doi.org/10.1038/s41467-026-76599-w">'
         'doi:10.1038/s41467-026-76599-w</a>')
+
+
+@pytest.mark.ai_generated
+def test_contact_links_use_canonical_person_identifiers():
+    from render_whoweare import contact_links
+
+    person = {
+        "identifiers": [
+            {"schema_type": "xyzri:ORCID", "creator": "ror:04fa4r544",
+             "notation": "0000-0002-1500-2143"},
+            {"schema_type": "dlthings:Identifier", "creator": "rrid:SCR_002630",
+             "notation": "example"},
+            {"schema_type": "dlthings:Identifier", "creator": "http://www.wikidata.org/entity/Q115223367",
+             "notation": "https://fosstodon.org/@yarikoptic"},
+            {"schema_type": "dlthings:Identifier", "creator": "rrid:SCR_008878",
+             "notation": "Example_12"},
+        ],
+        "attributes": [
+            {"predicate": "foaf:homepage", "value": "https://example.org/"},
+            {"predicate": "foaf:homepage", "value": "https://lab.example.org/"},
+            {"predicate": "foaf:homepage", "value": "https://example.org/"},
+            {"predicate": "foaf:page", "value": "https://university.example.org/people/example"},
+            {"predicate": "dlthings:home_page", "value": "https://obsolete.example.org/"},
+            {"predicate": "foaf:account", "value": "https://fosstodon.org/@obsolete"},
+            {"predicate": "dlthings:github", "value": "https://github.com/obsolete"},
+            {"predicate": "dlthings:orcid", "value": "https://orcid.org/0000-0001-6755-0259"},
+            {"predicate": "dlthings:scholar", "value": "https://scholar.google.com/citations?user=obsolete"},
+        ],
+    }
+    assert contact_links(person) == [
+        '<a href="https://example.org/" class="research">Website</a>',
+        '<a href="https://lab.example.org/" class="research">Website</a>',
+        '<a href="https://university.example.org/people/example" class="web">Profile</a>',
+        '<a href="https://fosstodon.org/@yarikoptic" class="mastodon">Mastodon</a>',
+        '<a href="https://github.com/example" class="github">GitHub</a>',
+        '<a href="https://orcid.org/0000-0002-1500-2143" class="orcid">ORCID</a>',
+        '<a href="https://scholar.google.com/citations?user=Example_12" class="scholar">Google Scholar</a>',
+    ]
+
+
+@pytest.mark.ai_generated
+def test_profile_link_scheme_can_be_added_as_data(monkeypatch):
+    import profile_links
+    from render_whoweare import contact_links
+
+    def unexpected_fetch(url):
+        pytest.fail(f"Rendering tried to fetch {url}")
+
+    monkeypatch.setattr(profile_links, "read_json", unexpected_fetch)
+    monkeypatch.setattr(profile_links, "PROFILE_RULES", [{
+        "creator": "xyzrins:organizations/example",
+        "schema_type": "dlthings:Identifier",
+        "css_class": "web",
+        "label": "Example account",
+        "wikidata_property": "P0",
+        "formatter": "https://example.org/people/$1",
+    }])
+    person = {"identifiers": [{
+        "creator": "xyzrins:organizations/example",
+        "schema_type": "dlthings:Identifier",
+        "notation": "name/2",
+    }]}
+    assert contact_links(person) == [
+        '<a href="https://example.org/people/name%2F2" class="web">Example account</a>',
+    ]
+
+
+@pytest.mark.ai_generated
+def test_profile_links_support_the_previous_issuer_ids():
+    from render_whoweare import contact_links
+
+    person = {"identifiers": [
+        {"creator": "xyzrins:organizations/fosstodon", "schema_type": "dlthings:Identifier",
+         "notation": "https://fosstodon.org/@yarikoptic"},
+        {"creator": "xyzrins:organizations/google-scholar", "schema_type": "dlthings:Identifier",
+         "notation": "gh_KorwAAAAJ"},
+    ]}
+    assert contact_links(person) == [
+        '<a href="https://fosstodon.org/@yarikoptic" class="mastodon">Mastodon</a>',
+        '<a href="https://scholar.google.com/citations?user=gh_KorwAAAAJ" class="scholar">Google Scholar</a>',
+    ]

@@ -16,9 +16,11 @@ import argparse
 import html
 import re
 import sys
+from urllib.parse import urlsplit
 
 import congraph
 import render_projects  # for the projects page's own anchors
+from profile_links import account_hosts, profile_links
 from conrecords import (
     INTROS,
     RECORDS,
@@ -52,23 +54,19 @@ LEAD_ROLES = {"marcrel:ldr", "marcrel:led"}
 # it was true -- but the page should not hand a reader a dead link.  Google+
 # shut down in April 2019 and two entries still linked to it.
 DEFUNCT_ACCOUNTS = ("plus.google.com",)
-# contact predicate -> (css class, link text); order fixes the link order
+# Contact attributes and profile identifiers in display order.
 CONTACTS = [
     ("vcard:hasEmail", "email", "E-Mail"),
     ("vcard:hasTelephone", "phone", None),
-    ("foaf:homepage", "research", "Research Page"),
-    ("dlthings:home_page", "home", "Home Page"),
+    ("foaf:homepage", "research", "Website"),
+    ("foaf:page", "web", "Profile"),
     ("vcard:hasURL", "cv", "CV"),
     ("foaf:account", "account", None),
-    ("dlthings:github", "github", "GitHub"),
-    ("dlthings:orcid", "orcid", "ORCID"),
+    (None, None, None),
     ("foaf:weblog", "blog", "Blog"),
-    ("dlthings:scholar", "scholar", "Google Scholar"),
 ]
 ACCOUNT_CLASS = {"twitter.com": ("twitter", "Twitter"),
                  "x.com": ("twitter", "Twitter"),
-                 "fosstodon.org": ("mastodon", "Mastodon"),
-                 "mastodon": ("mastodon", "Mastodon"),
                  "facebook.com": ("facebook", "FaceBook"),
                  "linkedin.com": ("linkedin", "LinkedIn"),
                  "bsky.app": ("bluesky", "Bluesky")}
@@ -262,30 +260,28 @@ def phone_text(uri):
 
 
 def contact_links(d):
-    out, seen_classes = [], set()
+    out, seen = [], set()
+    migrated_hosts = account_hosts()
     for pred, cls, label in CONTACTS:
-        for v in attrs(d, pred):
-            c, text = cls, label
+        links = ((cls, label, value) for value in attrs(d, pred)) if pred else profile_links(d)
+        for c, text, v in links:
             if pred == "foaf:account":
+                try:
+                    host = urlsplit(v).hostname or ""
+                except ValueError:
+                    continue
+                if host in DEFUNCT_ACCOUNTS or host.removeprefix("www.") in migrated_hosts:
+                    continue
                 c, text = next(((k2, t) for host, (k2, t) in ACCOUNT_CLASS.items()
                                 if host in v), ("web", "Web"))
-            if pred == "foaf:account" and any(h in v for h in DEFUNCT_ACCOUNTS):
-                continue
             if pred == "vcard:hasTelephone":
                 text = phone_text(v)
-            # `research` and `home` both land on foaf:homepage, so the same
-            # URL could be emitted twice with the same icon
-            # A "research page" pointing at this very page is not a link.
             if v.rstrip("/").endswith("centerforopenneuroscience.org/whoweare"):
                 continue
-            # Dedupe by the rendered CLASS, not the URL.  `research`, `home`
-            # and `web` all land on foaf:homepage and all render as the same
-            # icon, so two different URLs still produce two identical-looking
-            # icons side by side -- which is what YOH's entry showed.
-            if c in seen_classes and c in ("research", "email", "github",
-                                           "orcid", "cv", "phone", "scholar"):
+            key = (c, None) if c in ("email", "orcid", "cv", "phone") else (c, v)
+            if key in seen:
                 continue
-            seen_classes.add(c)
+            seen.add(key)
             out.append(f'<a href="{html.escape(v)}" class="{c}">'
                        f'{html.escape(text or v)}</a>')
     return out

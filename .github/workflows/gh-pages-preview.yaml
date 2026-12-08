@@ -1,7 +1,8 @@
 name: Build and PR preview
 
-# Builds the site on every open PR and deploys a per-PR preview to the
-# gh-pages branch (under pr-preview/pr-<number>/) via rossjrw/pr-preview-action.
+# Builds and deploys previews for PRs from this repository to the gh-pages
+# branch (under pr-preview/pr-<number>/) via rossjrw/pr-preview-action.
+# Fork PRs still run the Test and Check Links workflows.
 # The build step also validates that all content HTML files are well-formed XML,
 # which is required for Pelican's ToC extension to work; the job fails if any
 # file has invalid XML (e.g. bare & in a URL, mismatched tags).
@@ -26,6 +27,8 @@ permissions:
 
 jobs:
   deploy-preview:
+    # GitHub gives fork PRs a read-only token that cannot push to gh-pages.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
 
     steps:

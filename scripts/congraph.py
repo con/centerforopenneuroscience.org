@@ -160,9 +160,6 @@ def _keys(kind, d):
             out.add("orcid:" + norm_orcid(note))
         elif st.endswith(":ROR"):
             out.add("ror:" + note.rsplit("/", 1)[-1])
-    for v in attrs(d, "dlthings:orcid"):
-        if norm_orcid(v):
-            out.add("orcid:" + norm_orcid(v))
     for v in attrs(d, "dlthings:ror"):
         out.add("ror:" + v.rsplit("/", 1)[-1])
     if kind == "publication" and (d.get("title") or d.get("display_label")):
@@ -184,7 +181,7 @@ def _links(kind, d, anchors):
     doi = next((k for k in sorted(_keys(kind, d)) if k.startswith("doi:")), None)
     if doi:
         out.append({"k": "doi", "href": "https://doi.org/" + doi[4:]})
-    home = one(d, "foaf:homepage") or one(d, "dlthings:home_page")
+    home = one(d, "foaf:homepage")
     if home:
         out.append({"k": "web", "href": home})
     elif kind == "person" and not out:
