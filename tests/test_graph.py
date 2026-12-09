@@ -255,12 +255,12 @@ def test_links_into_this_site_land_on_a_heading(shipped):
     assert not bad, bad
 
 
-@pytest.mark.parametrize("page,least", [("whoweare", 20), ("projects", 20)])
-def test_people_and_projects_each_offer_a_graph(shipped, page, least):
+@pytest.mark.parametrize("page,tag", [("whoweare", "h3"), ("projects", "h2")])
+def test_people_and_projects_each_offer_a_graph(shipped, page, tag):
     text = (HERE / f"content/pages/{page}.html").read_text()
     known = {n["id"] for n in shipped["nodes"]}
     roots = re.findall(r'data-root="([^"]+)"', text)
-    assert len(roots) > least
+    assert len(roots) == len(re.findall(rf"<{tag}[ >]", text)), "an entry without its graph"
     assert len(set(roots)) == len(roots), "the same graph offered twice"
     assert set(roots) <= known, set(roots) - known
     assert re.search(r"<summary>Graph \(\d+ (people|person|projects?), ", text), (

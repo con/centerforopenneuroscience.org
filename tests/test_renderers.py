@@ -43,7 +43,7 @@ STORE = HERE / "sourcedata/con-site-specific"
 sys.path.insert(0, str(SCRIPTS))
 
 import render_projects  # noqa: E402 -- needs SCRIPTS on sys.path
-from conrecords import toc_hook  # noqa: E402
+from conrecords import RECORDS, one, toc_hook  # noqa: E402
 
 
 def run(script, *args, store=None, expect=0):
@@ -173,28 +173,42 @@ def test_every_person_renders_a_portrait_at_its_own_path(whoweare):
     assert "/theme/img/team/portrait.jpg" not in srcs
 
 
+def store_records(cls):
+    """(file stem, record) of every record of a class in the store."""
+    return [(f.stem, yaml.safe_load(f.read_text()))
+            for f in sorted((RECORDS / cls).glob("*.yaml"))]
+
+
+def expected_entries(page):
+    """How many headings the store asks of a page, read from the records
+    themselves: a person with a `dlthings:tier`, a project, instrument or
+    organization with a `dlthings:section`."""
+    if page == "whoweare":
+        return sum(one(d, "dlthings:tier") is not None
+                   for _, d in store_records("XYZPerson"))
+    return sum(one(d, "dlthings:section") is not None
+               or stem in render_projects.SECTION_OVERRIDE
+               for cls in ("XYZProject", "XYZInstrument", "XYZOrganization")
+               for stem, d in store_records(cls))
+
+
+def current_objectives():
+    """The site root's objectives that have not ended."""
+    root = yaml.safe_load((RECORDS / "XYZProject/site-root.yaml").read_text())
+    return [i["object"] for i in root.get("influenced_by") or []
+            if i["object"].startswith("xyzrins:objectives/") and not i.get("ended")]
+
+
 @pytest.mark.ai_generated
-@pytest.mark.parametrize("page,n", [("render_whoweare.py", 44),
-                                    ("render_projects.py", 47)])
-def test_expected_entry_count(page, n):
-    """A guard against silent loss, so the number moves only on purpose.
-    27 -> 36 when NIDM, DICOM + WG-16/32, BEP028/032/044, BIDS 2.0, ReproIn,
-    the EMBER study template and the two advisory projects were added;
-    36 -> 38 for ORINOCO Lite and the OHBM 2020 posters registry, and
-    38 -> 41 when Quail, HyperTools and SuperEEG were restored -- they had
-    been on the hand-written page, had no records, and vanished.  The
-    DataLad Handbook arrived with them and is not counted: it is
-    `part_of: datalad`, so it renders as one of DataLad's components rather
-    than as a heading of its own.  35 -> 39 people with Dora Hermes,
-    Oliver Rübel, Ryan Ly and Seyed (Yahya) Shirazi, and 43 -> 44 with
-    BEP020 (Annotation Garden is a component, not a heading); 39 -> 40 and
-    44 -> 45 with Russ Poldrack and svgtune; 40 -> 43 with Kitware's
-    Jacob Nesbitt, Roni Choudhury and Mike Grauer; 43 -> 44 with Camille
-    Maumet; 45 -> 46 with datasets.datalad.org, and 46 -> 47 when ReproNim
-    got a section of its own."""
-    out = run(page).stdout
-    tag = "h3" if "whoweare" in page else "h2"
-    assert len(re.findall(rf"<{tag}[^>]*>", out)) == n
+@pytest.mark.parametrize("page", ["whoweare", "projects"])
+def test_every_entry_the_store_asks_for_is_rendered(page):
+    """A guard against silent loss: every record that asks for a heading
+    gets one.  (A record that asks wrongly, with an unknown tier or
+    section, fails the render instead: test_missing_tier_... and
+    test_bad_section_...)"""
+    out = run(f"render_{page}.py").stdout
+    tag = "h3" if page == "whoweare" else "h2"
+    assert len(re.findall(rf"<{tag}[^>]*>", out)) == expected_entries(page)
 
 
 @pytest.mark.ai_generated
@@ -968,7 +982,7 @@ def test_objectives_page_lists_the_projects_of_each():
     objective its record names -- DataLad under both of its own."""
     out = run("render_objectives.py", "--page").stdout
     heads = re.findall(r"<h2>(.*?)</h2>", out)
-    assert len(heads) == 7
+    assert len(heads) == len(current_objectives())
     sections = dict(zip(heads, re.split(r"<h2>.*?</h2>", out)[1:]))
     datalad = '<span>DataLad</span>'
     assert datalad in sections["Build tools for reproducible, shareable science"]
@@ -984,7 +998,7 @@ def test_front_page_objectives_lead_to_their_section():
     page = run("render_objectives.py", "--page").stdout
     hooks = {toc_hook(html.unescape(h)) for h in re.findall(r"<h2>(.*?)</h2>", page)}
     links = re.findall(r'href="/objectives#([^"]+)"', cards)
-    assert len(links) == 7
+    assert len(links) == len(current_objectives())
     assert set(links) == hooks
 
 
@@ -1470,7 +1484,7 @@ def test_publications_are_cached_under_the_datas_own_version(tmp_path):
 @pytest.mark.ai_generated
 def test_objectives_list_and_filter_the_publications_that_serve_them():
     data = json.loads(run("render_publications.py", "--json").stdout)
-    assert len(data["objectives"]) == 7
+    assert len(data["objectives"]) == len(current_objectives())
     # through its projects: the BIDS paper serves the standards objective
     bids = next(e for e in data["publications"] if "bids" in e["projects"])
     assert "cross-standards-harmonization" in bids["objectives"]
