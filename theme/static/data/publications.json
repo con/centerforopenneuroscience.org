@@ -208,6 +208,10 @@
    "Dora Hermes",
    "/whoweare#dora_hermes_"
   ],
+  "dorota-jarecka": [
+   "Dorota Jarecka",
+   "/whoweare#dorota_jarecka_"
+  ],
   "franco-pestilli": [
    "Franco Pestilli",
    "/whoweare#franco_pestilli_"
@@ -1672,7 +1676,7 @@
     ],
     [
      "Dorota Jarecka",
-     null
+     "/whoweare#dorota_jarecka_"
     ],
     [
      "Puja Trivedi",
@@ -1699,7 +1703,8 @@
    "projects": [],
    "people": [
     "yaroslav-halchenko",
-    "satrajit-ghosh"
+    "satrajit-ghosh",
+    "dorota-jarecka"
    ],
    "objectives": [],
    "pdf": null,
@@ -2157,6 +2162,10 @@
      "Anibal S. Heinsfeld",
      null
     ],
+    [
+     "Dorota Jarecka",
+     "/whoweare#dorota_jarecka_"
+    ],
     null,
     [
      "Satrajit S. Ghosh",
@@ -2210,7 +2219,8 @@
     "camille-maumet",
     "samuel-nastase",
     "benjamin-poldrack",
-    "adina-wagner"
+    "adina-wagner",
+    "dorota-jarecka"
    ],
    "objectives": [],
    "pdf": null,
@@ -2319,7 +2329,7 @@
     ],
     [
      "Dorota Jarecka",
-     null
+     "/whoweare#dorota_jarecka_"
     ],
     [
      "Sydney Covitz",
@@ -2362,7 +2372,8 @@
     "yaroslav-halchenko",
     "austin-macdonald",
     "michael-hanke",
-    "satrajit-ghosh"
+    "satrajit-ghosh",
+    "dorota-jarecka"
    ],
    "objectives": [
     "97ded4aa-108d-4b84-8195-d6076dce63ce",
@@ -2963,6 +2974,10 @@
     ],
     null,
     [
+     "Dorota Jarecka",
+     "/whoweare#dorota_jarecka_"
+    ],
+    [
      "Christopher J. Markiewicz",
      "/whoweare#chris_markiewicz_"
     ],
@@ -2995,7 +3010,8 @@
     "chris-markiewicz",
     "yaroslav-halchenko",
     "satrajit-ghosh",
-    "russell-poldrack"
+    "russell-poldrack",
+    "dorota-jarecka"
    ],
    "objectives": [],
    "pdf": null,
@@ -3045,6 +3061,11 @@
     ],
     null,
     [
+     "Dorota Jarecka",
+     "/whoweare#dorota_jarecka_"
+    ],
+    null,
+    [
      "Brian Zingg",
      null
     ]
@@ -3060,6 +3081,7 @@
     "cody-baker",
     "yaroslav-halchenko",
     "brock-wester",
+    "dorota-jarecka",
     "roni-choudhury"
    ],
    "objectives": [],
@@ -3950,6 +3972,10 @@
     ],
     null,
     [
+     "Dorota Jarecka",
+     "/whoweare#dorota_jarecka_"
+    ],
+    [
      "David Kennedy",
      "/whoweare#david_n_kennedy_"
     ],
@@ -3991,7 +4017,8 @@
     "david-kennedy",
     "horea-ioanas",
     "james-haxby",
-    "michael-hanke"
+    "michael-hanke",
+    "dorota-jarecka"
    ],
    "objectives": [
     "97ded4aa-108d-4b84-8195-d6076dce63ce",
@@ -5191,7 +5218,8 @@
     "yaroslav-halchenko",
     "jean-baptiste-poline",
     "michael-hanke",
-    "camille-maumet"
+    "camille-maumet",
+    "dorota-jarecka"
    ],
    "objectives": [
     "cross-standards-harmonization",
@@ -5349,7 +5377,7 @@
     ],
     [
      "Dorota Jarecka",
-     null
+     "/whoweare#dorota_jarecka_"
     ],
     [
      "Satra Ghosh",
@@ -5376,7 +5404,8 @@
     "yaroslav-halchenko",
     "kyle-meyer",
     "satrajit-ghosh",
-    "michael-hanke"
+    "michael-hanke",
+    "dorota-jarecka"
    ],
    "objectives": [
     "97ded4aa-108d-4b84-8195-d6076dce63ce"
@@ -5422,6 +5451,11 @@
     ],
     null,
     [
+     "Dorota Jarecka",
+     "/whoweare#dorota_jarecka_"
+    ],
+    null,
+    [
      "Kyle Meyer",
      "/whoweare#kyle_meyer_"
     ],
@@ -5450,7 +5484,8 @@
     "yaroslav-halchenko",
     "michael-hanke",
     "kyle-meyer",
-    "jean-baptiste-poline"
+    "jean-baptiste-poline",
+    "dorota-jarecka"
    ],
    "objectives": [
     "97ded4aa-108d-4b84-8195-d6076dce63ce",
@@ -5702,7 +5737,7 @@
     ],
     [
      "Dorota Jarecka",
-     null
+     "/whoweare#dorota_jarecka_"
     ],
     [
      "David Kennedy",
@@ -5721,7 +5756,8 @@
     "yaroslav-halchenko",
     "satrajit-ghosh",
     "jean-baptiste-poline",
-    "david-kennedy"
+    "david-kennedy",
+    "dorota-jarecka"
    ],
    "objectives": [
     "self-hosted-it",
