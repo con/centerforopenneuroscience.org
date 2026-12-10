@@ -145,4 +145,5 @@ linkchecker --check-extern -f .linkcheckerrc -t 1 http://localhost:8000
 - Assets managed with git-annex - run `git annex get *` to fetch large files
 - Custom theme licensed under Apache 2.0 (from buddycloud.com)
 - New content licensed under CC BY 3.0
-- Production deployment targets `/srv/centerforopenneuroscience.org/www`
+- Production is the root of the `gh-pages` branch (see Deployment); the old
+  host's `/srv/centerforopenneuroscience.org/www` is what `make rsync_upload` targets

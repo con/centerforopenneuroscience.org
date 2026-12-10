@@ -38,6 +38,8 @@ fi
 # hooks.  When any runs inside a deploy action's temporary worktree, git-annex
 # replaces that worktree's .git file with a symlink and git refuses to remove
 # the worktree; its pre-push hook runs on the deploy's push.  The build is
-# done: take git-annex out.
-find "$(git rev-parse --git-path hooks)" -type f ! -name '*.sample' -delete
-: > "$(git rev-parse --git-path info/attributes)"
+# done: take git-annex out -- in CI only, never from someone's own clone.
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+	find "$(git rev-parse --git-path hooks)" -type f ! -name '*.sample' -delete
+	: > "$(git rev-parse --git-path info/attributes)"
+fi
