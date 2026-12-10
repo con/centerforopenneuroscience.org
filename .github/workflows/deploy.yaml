@@ -1,0 +1,40 @@
+name: Deploy
+
+# Builds master and publishes it at the root of the gh-pages branch, which
+# GitHub Pages serves (at the domain in content/CNAME).  PR previews share the
+# branch under pr-preview/ (gh-pages-preview.yaml): clean-exclude keeps them,
+# and force: false rebases onto their commits rather than overwriting them.
+# Files a build no longer produces are removed (clean, the default).
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency: deploy
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - run: |
+          pip install pelican markdown git-annex
+          scripts/build-site
+
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: output
+          branch: gh-pages
+          clean-exclude: pr-preview/
+          force: false
