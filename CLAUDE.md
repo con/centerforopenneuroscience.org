@@ -29,16 +29,16 @@ make publish
 
 ### Deployment
 
-At the moment deployment is not automated at CI level, and need to be
-done by someone with sufficient privileges via 
+`.github/workflows/deploy.yaml` builds `master` on every push
+(`scripts/build-site`, i.e. `make publish`) and publishes it at the root of
+the `gh-pages` branch, which GitHub Pages serves at the domain in
+`content/CNAME`.  PR previews (`gh-pages-preview.yaml`, also
+`scripts/build-site`) live on the same branch under `pr-preview/pr-<N>/`;
+the deploy leaves that folder alone and removes whatever else a build no
+longer produces.
 
-```bash
-# Deploy via SSH to production
-make ssh_upload
-
-# Deploy via rsync+SSH
-make rsync_upload
-```
+`make rsync_upload` (via SSH to the old host) still works, but is not
+needed once DNS points to GitHub Pages.
 
 ### Quality Assurance
 
@@ -124,6 +124,7 @@ linkchecker --check-extern -f .linkcheckerrc -t 1 http://localhost:8000
 
 ### CI/CD Pipeline
 
+- `deploy.yaml` publishes master to gh-pages (see Deployment).
 - GitHub Actions runs link checking on:
   - Pull requests to master
   - Weekly schedule (Sundays 00:00 UTC)
@@ -144,4 +145,5 @@ linkchecker --check-extern -f .linkcheckerrc -t 1 http://localhost:8000
 - Assets managed with git-annex - run `git annex get *` to fetch large files
 - Custom theme licensed under Apache 2.0 (from buddycloud.com)
 - New content licensed under CC BY 3.0
-- Production deployment targets `/srv/centerforopenneuroscience.org/www`
+- Production is the root of the `gh-pages` branch (see Deployment); the old
+  host's `/srv/centerforopenneuroscience.org/www` is what `make rsync_upload` targets

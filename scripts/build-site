@@ -1,0 +1,45 @@
+#!/bin/bash
+# Build the site for the gh-pages branch, in CI:
+#   scripts/build-site        the site, for the root of gh-pages
+#   scripts/build-site PR     the preview of pull request PR, for
+#                             pr-preview/pr-PR/ on gh-pages
+# Leaves it in output/, and takes git-annex out of this clone afterwards.
+# A preview asks GitHub (GH_TOKEN, with Pages read) where gh-pages is served,
+# and writes that to GITHUB_OUTPUT as pages-base-url.
+set -eu
+cd "$(dirname "$0")/.."
+
+# `git annex init` commits to the git-annex branch; a CI runner has no identity
+if ! git var GIT_COMMITTER_IDENT >/dev/null 2>&1; then
+	export GIT_AUTHOR_NAME=con-site-bot GIT_AUTHOR_EMAIL=con-site-bot@users.noreply.github.com
+	export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+fi
+
+scripts/annex-get site
+# Pelican's ToC extension needs well-formed XML
+python3 scripts/validate_html.py content/
+if [ $# = 0 ]; then
+	make publish
+	touch output/.nojekyll     # serve files as they are; no Jekyll
+else
+	# <owner>.github.io/<repository>, or the custom domain once it is set
+	url=$(gh api "repos/${GITHUB_REPOSITORY:?}/pages" --jq .html_url)
+	url=${url#*://} url=${url%/}
+	echo "pages-base-url=$url" >> "${GITHUB_OUTPUT:-/dev/null}"
+	case $url in */*) root=/${url#*/} ;; *) root= ;; esac
+	make html
+	# The pages link from the domain root (/theme/css/...); a preview lives
+	# below it.  Its CNAME would be the site's: a preview has none.
+	python3 scripts/rewrite_preview_paths.py output "$root/pr-preview/pr-$1"
+	rm -f output/CNAME
+fi
+
+# git-annex installs a `* filter=annex` rule in .git/info/attributes and
+# hooks.  When any runs inside a deploy action's temporary worktree, git-annex
+# replaces that worktree's .git file with a symlink and git refuses to remove
+# the worktree; its pre-push hook runs on the deploy's push.  The build is
+# done: take git-annex out -- in CI only, never from someone's own clone.
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+	find "$(git rev-parse --git-path hooks)" -type f ! -name '*.sample' -delete
+	: > "$(git rev-parse --git-path info/attributes)"
+fi
