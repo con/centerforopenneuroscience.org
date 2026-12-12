@@ -274,8 +274,9 @@
   if (document.querySelector("[data-con-search-missing]")) {
     var last = window.location.pathname.split("/").filter(Boolean).pop() || "";
     try { last = decodeURIComponent(last); } catch (e) { /* keep it as it is */ }
-    input.value = last.replace(/\.html?$/, "")
-        .split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
+    // without its extension: words of an old .php or .pdf link find nothing
+    input.value = last.replace(/\.[a-z0-9]{1,5}$/i, "")
+        .split(new RegExp("[^\\p{L}\\p{N}]+", "u")).filter(Boolean).join(" ");
     open();
   }
 })();
