@@ -12,6 +12,7 @@ browser.
 """
 import contextlib
 import http.server
+import io
 import json
 import re
 import pathlib
@@ -42,8 +43,8 @@ def site(tmp_path_factory):
 
 @contextlib.contextmanager
 def serve(root):
-    """`root` over HTTP; /projects is answered from projects.html, as in
-    production and by `make serve`."""
+    """`root` over HTTP, as GitHub Pages serves it: /projects is answered
+    from projects.html, and an address with nothing at it with 404.html."""
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **kw):
             super().__init__(*a, directory=str(root), **kw)
@@ -54,6 +55,13 @@ def serve(root):
                     and not (root / path.lstrip("/")).exists()
                     and (root / (path.lstrip("/") + ".html")).is_file()):
                 self.path = path + ".html"
+            if not pathlib.Path(self.translate_path(self.path)).exists():
+                body = (root / "404.html").read_bytes()
+                self.send_response(404)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                return io.BytesIO(body)
             return super().send_head()
 
         def log_message(self, *args):
@@ -94,6 +102,8 @@ def entries(site):
 def test_every_heading_one_can_link_to_is_an_entry(site, entries):
     """...and every entry within the site leads to a heading that exists."""
     indexed = {e["u"] for e in entries}
+    assert not [u for u in indexed if u.startswith("/404")], (
+        "the page for a missing address would be found")
     for path, url in con_search.pages(site):
         assert not path.is_relative_to(site / "theme"), (
             "a vendored demo page would be searched")
@@ -304,4 +314,24 @@ def test_the_search_works_in_a_pull_request_preview(site, tmp_path):
         search(pg, "datalad")
         pg.click("#con-search a[href$='/projects#datalad_']")
         pg.wait_for_url(f"**{PREVIEW}/projects#datalad_")
+        browser.close()
+
+
+def test_an_address_with_nothing_at_it_opens_the_search_for_it(site):
+    """GitHub Pages answers it with 404.html: the site's own page, menu and
+    all, with the search box open on the last part of the address."""
+    pw = pytest.importorskip("playwright.sync_api")
+    with serve(site) as url, pw.sync_playwright() as p:
+        browser = _browser(p)
+        pg = browser.new_page()
+        r = pg.goto(f"{url}/persons/dorota-jarecka")
+        assert r.status == 404
+        assert pg.is_visible(".navbar [data-con-search]")
+        pg.wait_for_selector("#con-search-input", state="visible")
+        assert pg.input_value("#con-search-input") == "dorota jarecka"
+        pg.wait_for_function(
+            "document.querySelectorAll('#con-search-hits a').length > 0")
+        first = pg.eval_on_selector(
+            "#con-search-hits a", "a => a.getAttribute('href')")
+        assert first == "/whoweare#dorota_jarecka_", first
         browser.close()

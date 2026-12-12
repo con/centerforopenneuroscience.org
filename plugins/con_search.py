@@ -37,7 +37,8 @@ from html.parser import HTMLParser
 from pelican import signals
 
 # vendored libraries ship demo pages
-NOT_PAGES = {"theme"}
+# the theme's files, and the page for an address that is not there
+NOT_PAGES = {"theme", "404.html"}
 
 # Left out of the index, besides whatever base.html marks data-search-ignore.
 # (tag, class) -- or (None, attribute) for an element carrying an attribute.

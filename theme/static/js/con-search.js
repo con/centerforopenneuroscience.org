@@ -267,4 +267,15 @@
       window.scroll_if_anchor(to.hash);
     }
   });
+
+  // The page for an address there is nothing at (404.html, which GitHub
+  // Pages serves for it) opens the box looking for the last part of that
+  // address: /persons/dorota-jarecka looks for "dorota jarecka".
+  if (document.querySelector("[data-con-search-missing]")) {
+    var last = window.location.pathname.split("/").filter(Boolean).pop() || "";
+    try { last = decodeURIComponent(last); } catch (e) { /* keep it as it is */ }
+    input.value = last.replace(/\.html?$/, "")
+        .split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
+    open();
+  }
 })();
