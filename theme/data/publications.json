@@ -345,6 +345,34 @@
  },
  "publications": [
   {
+   "title": "Use, Integrate, Contribute: DICOM, BIDS, OpenNeuro, NEMAR",
+   "url": "https://datasets.datalad.org/centerforopenneuroscience/talks/2026-neurousrse-standards.html",
+   "date": "2026-12-09",
+   "year": "2026",
+   "type": "talk",
+   "venue": "Neuro US-RSE virtual meetup (Zoom)",
+   "authors": [
+    [
+     "Yaroslav O. Halchenko",
+     "/whoweare#yaroslav_o_halchenko_"
+    ]
+   ],
+   "authors_complete": true,
+   "authors_count": 1,
+   "preprint": false,
+   "accession": null,
+   "doi": null,
+   "projects": [],
+   "people": [
+    "yaroslav-halchenko"
+   ],
+   "objectives": [],
+   "pdf": null,
+   "video": null,
+   "preprint_url": null,
+   "datasets": []
+  },
+  {
    "title": "ORINOCO and ORINOCO-Lite",
    "url": "https://datasets.datalad.org/centerforopenneuroscience/talks/2026-linkml-orinoco.html",
    "date": "2026-12-03",
@@ -1127,7 +1155,7 @@
     "97ded4aa-108d-4b84-8195-d6076dce63ce"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/8NTWKHer5Zo",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/8NTWKHer5Zo?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -1160,7 +1188,7 @@
     "97ded4aa-108d-4b84-8195-d6076dce63ce"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/1XbTbJ_P2x0",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/1XbTbJ_P2x0?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -1436,7 +1464,7 @@
   },
   {
    "title": "distribits 2025: panel discussion with Julia Katharina Pfarr",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/StRX3R7vSqU",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/StRX3R7vSqU?tab=local",
    "date": "2025-10",
    "year": "2025",
    "type": "talk",
@@ -1466,7 +1494,7 @@
     "cross-standards-harmonization"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/StRX3R7vSqU",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/StRX3R7vSqU?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -1496,7 +1524,7 @@
    ],
    "objectives": [],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/EuKVapscUQ4",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/EuKVapscUQ4?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -1954,13 +1982,13 @@
     "rich-naturalistic-data"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/SZ96Q6pwJzQ",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/SZ96Q6pwJzQ?tab=local",
    "preprint_url": null,
    "datasets": []
   },
   {
    "title": "DataLad-Registry: Bringing Benefits of Centrality to DataLad",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/_McJ1BtLsiQ",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/_McJ1BtLsiQ?tab=local",
    "date": "2024-04-05",
    "year": "2024",
    "type": "talk",
@@ -1991,13 +2019,13 @@
     "87be5fa3-80fb-4221-8406-2ddd40fb1fd1"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/_McJ1BtLsiQ",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/_McJ1BtLsiQ?tab=local",
    "preprint_url": null,
    "datasets": []
   },
   {
    "title": "distribits 2024: questions and panel discussion",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/SiTZWbjUIJI",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/SiTZWbjUIJI?tab=local",
    "date": "2024-04",
    "year": "2024",
    "type": "talk",
@@ -2040,7 +2068,7 @@
     "scalable-neural-archiving"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/SiTZWbjUIJI",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/SiTZWbjUIJI?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -2105,7 +2133,7 @@
     "scalable-neural-archiving"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/Mkb7qpYaL7o",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/Mkb7qpYaL7o?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -2544,7 +2572,7 @@
   },
   {
    "title": "DANDI components and architecture",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/eVFvvrmi_Sw",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/eVFvvrmi_Sw?tab=local",
    "date": "2023-12",
    "year": "2023",
    "type": "talk",
@@ -2571,13 +2599,13 @@
     "self-hosted-it"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/eVFvvrmi_Sw",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/eVFvvrmi_Sw?tab=local",
    "preprint_url": null,
    "datasets": []
   },
   {
    "title": "BIDS Talk & Q&A for 2024 The Neuro – Irv and Helga Cooper Foundation International Prize",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/6QoFWqfIZDU",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/6QoFWqfIZDU?tab=local",
    "date": "2023-11-30",
    "year": "2023",
    "type": "talk",
@@ -2607,7 +2635,7 @@
     "cross-standards-harmonization"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/6QoFWqfIZDU",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/6QoFWqfIZDU?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -2737,7 +2765,7 @@
   },
   {
    "title": "Research Data Management & Data tracking",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/cYQWk8eQLlI",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/cYQWk8eQLlI?tab=local",
    "date": "2023-07-22",
    "year": "2023",
    "type": "talk",
@@ -2764,13 +2792,13 @@
     "cross-standards-harmonization"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/cYQWk8eQLlI",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/cYQWk8eQLlI?tab=local",
    "preprint_url": null,
    "datasets": []
   },
   {
    "title": "ReproCLInic, 2023-07-14: uploading data to NDA",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/wOXxV4u07DY",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/wOXxV4u07DY?tab=local",
    "date": "2023-07-14",
    "year": "2023",
    "type": "talk",
@@ -2797,13 +2825,13 @@
     "cross-standards-harmonization"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/wOXxV4u07DY",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/wOXxV4u07DY?tab=local",
    "preprint_url": null,
    "datasets": []
   },
   {
    "title": "ReproCLInic, 2023-07-07: several modalities in one BIDS dataset",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/NRMPkUS9Hkc",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/NRMPkUS9Hkc?tab=local",
    "date": "2023-07-07",
    "year": "2023",
    "type": "talk",
@@ -2831,7 +2859,7 @@
     "cross-standards-harmonization"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/NRMPkUS9Hkc",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/NRMPkUS9Hkc?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -3886,7 +3914,7 @@
   },
   {
    "title": "A guide to DANDI, the BRAIN Initiative archive for publishing and sharing neurophysiology data",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/8OMLmUnc6Cs",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/8OMLmUnc6Cs?tab=local",
    "date": "2021-08-26",
    "year": "2021",
    "type": "talk",
@@ -3913,7 +3941,7 @@
     "self-hosted-it"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/8OMLmUnc6Cs",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/8OMLmUnc6Cs?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -4271,7 +4299,7 @@
     "scalable-neural-archiving"
    ],
    "pdf": "https://datasets.datalad.org/centerforopenneuroscience/talks/2021-yale-datalad-intro.pdf",
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/pVrjRRrmKbY",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/pVrjRRrmKbY?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -4371,13 +4399,13 @@
     "97ded4aa-108d-4b84-8195-d6076dce63ce"
    ],
    "pdf": "https://datasets.datalad.org/centerforopenneuroscience/talks/2021-abcd-repronim-reproman.pdf",
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/grIVFbYH7YE",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/grIVFbYH7YE?tab=local",
    "preprint_url": null,
    "datasets": []
   },
   {
    "title": "ABCD-ReproNim course, week 10: instructor Q&A",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/4pEOGYcbx64",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/4pEOGYcbx64?tab=local",
    "date": "2021-02",
    "year": "2021",
    "type": "talk",
@@ -4405,7 +4433,7 @@
     "cross-standards-harmonization"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/4pEOGYcbx64",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/4pEOGYcbx64?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -4662,7 +4690,7 @@
     "cross-standards-harmonization"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/dwBtrpI2iS0",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/dwBtrpI2iS0?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -4793,7 +4821,7 @@
     "97ded4aa-108d-4b84-8195-d6076dce63ce"
    ],
    "pdf": "https://datasets.datalad.org/centerforopenneuroscience/talks/2020-repronim-containers-webinar.pdf",
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/ix3lC6HGo-Q",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/ix3lC6HGo-Q?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -4955,7 +4983,7 @@
     "97ded4aa-108d-4b84-8195-d6076dce63ce"
    ],
    "pdf": "https://datasets.datalad.org/centerforopenneuroscience/talks/2019-repronim-reproin-webinar.pdf",
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/j2SKX37-w4c",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/j2SKX37-w4c?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -5039,7 +5067,7 @@
    ],
    "objectives": [],
    "pdf": "https://datasets.datalad.org/centerforopenneuroscience/talks/2019-mind-con-tools.pdf",
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/Ao9ZIce7yn4",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/Ao9ZIce7yn4?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -5520,7 +5548,7 @@
    ],
    "objectives": [],
    "pdf": "https://datasets.datalad.org/centerforopenneuroscience/talks/2018-mind-con-tools.pdf",
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/RBaJn2Xtqzg",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/RBaJn2Xtqzg?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -5632,7 +5660,7 @@
   },
   {
    "title": "Computational basis",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/2Qm4krjaSfM",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/2Qm4krjaSfM?tab=local",
    "date": "2018-06-17",
    "year": "2018",
    "type": "talk",
@@ -5659,7 +5687,7 @@
     "cross-standards-harmonization"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/2Qm4krjaSfM",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/2Qm4krjaSfM?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -5770,7 +5798,7 @@
   },
   {
    "title": "DataLad",
-   "url": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/59CE6iOr45k",
+   "url": "https://tube.centerforopenneuroscience.org/web/index.html#/video/59CE6iOr45k?tab=local",
    "date": "2018-03-02",
    "year": "2018",
    "type": "talk",
@@ -5797,7 +5825,7 @@
     "scalable-neural-archiving"
    ],
    "pdf": null,
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/59CE6iOr45k",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/59CE6iOr45k?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -6377,7 +6405,7 @@
     "scalable-neural-archiving"
    ],
    "pdf": "https://datasets.datalad.org/centerforopenneuroscience/talks/2017-online-intensive-datalad.pdf",
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/5R-lFlFBciE",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/5R-lFlFBciE?tab=local",
    "preprint_url": null,
    "datasets": []
   },
@@ -7283,7 +7311,7 @@
     "97ded4aa-108d-4b84-8195-d6076dce63ce"
    ],
    "pdf": "https://datasets.datalad.org/centerforopenneuroscience/talks/2015-hackathon-neurodebian.pdf",
-   "video": "https://datasets.datalad.org/centerforopenneuroscience/contube/web/#/video/Qxtco8tupdo",
+   "video": "https://tube.centerforopenneuroscience.org/web/index.html#/video/Qxtco8tupdo?tab=local",
    "preprint_url": null,
    "datasets": []
   },
