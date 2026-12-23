@@ -45,7 +45,7 @@ STORE = pathlib.Path(os.environ.get("CON_RECORD_STORE",
 sys.path.insert(0, str(SCRIPTS))
 
 import render_projects  # noqa: E402 -- needs SCRIPTS on sys.path
-from conrecords import RECORDS, one, toc_hook  # noqa: E402
+from conrecords import RECORDS, members, one, toc_hook  # noqa: E402
 
 
 def run(script, *args, store=None, expect=0):
@@ -1096,7 +1096,13 @@ def test_a_project_without_a_page_links_to_its_grant():
 @pytest.mark.ai_generated
 def test_support_lists_every_grant_under_its_funder():
     out = run("render_support.py").stdout
-    grants = list((STORE / "metadata/records/XYZGrant").glob("*.yaml"))
+    # CON's own: a grant that names a member, as PI or otherwise.  The BMBF
+    # awards to Michael Hanke fund DataLad, not the center.
+    ours = members() | {"ror:04tfhh831"}
+    grants = [f for f in (STORE / "metadata/records/XYZGrant").glob("*.yaml")
+              if any(a["object"] in ours and "marcrel:fnd" not in (a.get("roles") or [])
+                     for a in yaml.safe_load(f.read_text()).get("attributed_to") or [])]
+    assert len(grants) >= 11
     # one per grant, and CCN's hosting in the same markup
     assert out.count('<span class="grant-title">') == len(grants) + 1
     nsf = out[out.index("organizations/nsf/logo"):]
@@ -1151,31 +1157,54 @@ def test_a_funder_new_to_the_page_is_listed_not_fatal(store_copy):
 def test_a_funders_section_and_logo_come_from_the_store(store_copy):
     """The section is read from the organization's dcterms:type and the logo
     from the store's content/organizations/<record>/, neither from a table."""
-    bmbf_logos = store_copy / "content/organizations/bmbf"
-    for f in bmbf_logos.glob("logo.*"):    # none today; the store may add one
+    nsf_logos = store_copy / "content/organizations/nsf"
+    for f in nsf_logos.glob("logo.*"):
         f.unlink()
     out = run("render_support.py", store=store_copy).stdout
     federal = out[out.index("<h1>Federal</h1>"):out.index("<h1>Corporate</h1>")]
     assert re.search(r'<img src="/theme/img/organizations/nih/logo\.\w+" alt="" />',
                      federal)
-    assert "Federal Ministry of Education and Research" in federal
     # without a logo in the store the slot stays, empty
-    bmbf = federal[federal.index("https://www.bmbf.de"):]
-    assert bmbf.index('class="no-logo"') < bmbf.index("Federal Ministry")
+    nsf = federal[federal.index("https://www.nsf.gov"):]
+    assert nsf.index('class="no-logo"') < nsf.index("National Science Foundation")
 
-    f = store_copy / "metadata/records/XYZOrganization/bmbf.yaml"
+    f = store_copy / "metadata/records/XYZOrganization/nsf.yaml"
     d = yaml.safe_load(f.read_text())
     for a in d["attributes"]:
         if a["predicate"] == "dcterms:type" and a["value"] == "government":
             a["value"] = "company"
     f.write_text(yaml.safe_dump(d))
-    logo = bmbf_logos / "logo.svg"
+    logo = nsf_logos / "logo.svg"
     logo.parent.mkdir(parents=True, exist_ok=True)
     logo.write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
     out = run("render_support.py", store=store_copy).stdout
     corporate = out[out.index("<h1>Corporate</h1>"):out.index("<h1>Non-profit</h1>")]
-    assert "Federal Ministry of Education and Research" in corporate
-    assert '<img src="/theme/img/organizations/bmbf/logo.svg" alt="" />' in corporate
+    assert "National Science Foundation" in corporate
+    assert '<img src="/theme/img/organizations/nsf/logo.svg" alt="" />' in corporate
+
+
+@pytest.mark.ai_generated
+def test_a_grant_to_someone_else_is_not_our_support(store_copy):
+    """The store records BMBF's awards to Michael Hanke because they fund
+    DataLad; listing them made BMBF a supporter of the center.  A grant is
+    listed once it names a CON member, in a role other than the funder's."""
+    f = store_copy / "metadata/records/XYZGrant/a-grant-to-others.yaml"
+    member = sorted(members())[0]
+    d = {"pid": "xyzrins:grants/a-grant-to-others", "title": "A grant to others",
+         "schema_type": "xyzri:XYZGrant",
+         "attributed_to": [{"object": "ror:01cwqze88", "roles": ["marcrel:fnd"]},
+                           {"object": "xyzrins:persons/nobody-of-ours",
+                            "roles": ["obo:NCIT_C19924"]},
+                           # funding it would not make a member its recipient
+                           {"object": member, "roles": ["marcrel:fnd"]}]}
+    f.write_text(yaml.safe_dump(d))
+    p = run("render_support.py", store=store_copy)
+    assert "A grant to others" not in p.stdout
+    assert "a-grant-to-others is not listed" in p.stderr
+    for ours_too in (member, "ror:04tfhh831"):    # a member, or CON itself
+        d["attributed_to"][1]["object"] = ours_too
+        f.write_text(yaml.safe_dump(d))
+        assert "A grant to others" in run("render_support.py", store=store_copy).stdout
 
 
 def ours():

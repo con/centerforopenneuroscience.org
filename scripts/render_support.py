@@ -6,6 +6,11 @@ The store knows every grant, its funder (the `marcrel:fnd` attribution), its
 period and the projects it funds (the projects' `influenced_by` with the
 `FRAPO:Funding` role), so each funder now gets the list of its grants.
 
+Only CON's own support is listed: a grant attributed, in any role but the
+funder's, to a CON member or to CON itself.  The store also records grants
+that fund a project from someone else's side -- BMBF's awards to Michael
+Hanke for DataLad's German half -- and those are not support for the center.
+
 The Center for Cognitive Neuroscience is institutional support, not a grant,
 and has no record; its block, in the same markup as a funder's, is section
 copy in content/section-intros.yaml.
@@ -15,17 +20,18 @@ import html
 import os
 import sys
 
-from conrecords import INTROS, RECORDS, STORE_ROOT, attrs, load_yaml, one, write_page
+from conrecords import (INTROS, RECORDS, STORE_ROOT, attrs, load_yaml, members, one,
+                        write_page)
 from render_whoweare import page_anchors
 
 FUNDER = "marcrel:fnd"
+CON = "ror:04tfhh831"
 FUNDING = "FRAPO:Funding"
 # Which section of the page a funder belongs in follows from what kind of
 # organization its record says it is: `dcterms:type`, in ROR's vocabulary (the
 # store's docs/metadata-curation.md, "What kind of organization").  The first
 # line that names one of a funder's types decides; `funder` itself says
-# nothing.  "Federal" is any country's government: NIH and NSF, and Germany's
-# BMBF.
+# nothing.  "Federal" is any country's government.
 TYPE_SECTION = [("government", "Federal"),
                 ("company", "Corporate"),
                 ("nonprofit", "Non-profit"),
@@ -98,8 +104,17 @@ def render():
         funders[d["pid"]] = d
         slugs[d["pid"]] = f.stem
     grants, skipped, unsorted = {}, [], set()
+    ours = members() | {CON}
     for f in sorted((RECORDS / "XYZGrant").glob("*.yaml")):
         g = load_yaml(f)
+        # someone else's grant, however much it did for a project of ours
+        to = [a["object"] for a in g.get("attributed_to") or []
+              if FUNDER not in (a.get("roles") or [])]
+        if not ours.intersection(to):
+            # said, so that a grant of ours recorded without us is noticed
+            print(f"NOTE {f.stem} is not listed: it names no CON member "
+                  f"({', '.join(to) or 'nobody'})", file=sys.stderr)
+            continue
         named = [a["object"] for a in g.get("attributed_to") or []
                  if FUNDER in (a.get("roles") or [])]
         # a grant is listed once, under the first of its funders with a record
