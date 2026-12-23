@@ -328,9 +328,38 @@ def meta_line(d, section, started):
     for url, kind, label in links_of(d):
         icons.append(f'<a href="{html.escape(url)}" class="{kind}" '
                      f'title="{html.escape(label)}">{html.escape(label)}</a>')
+    # The RRID closes the row: a chip like the others, linking to the
+    # registry's record, and then the identifier itself as text, because an
+    # RRID is for pasting into a paper and a mark alone cannot be copied.
+    rrid = rrid_of(d)
+    if rrid:
+        label = f"{project_name(d)} RRID record".strip()
+        icons.append(f'<a href="{RRID_RESOLVER}{html.escape(rrid)}" class="rrid" '
+                     f'title="{html.escape(label)}">{html.escape(label)}</a>'
+                     f'<span class="rrid-id">{html.escape(rrid)}</span>')
     if icons:
         line += ' <span class="contact">' + "".join(icons) + "</span>"
     return line
+
+
+# What the store's `rrid:` prefix expands to (its docs/metadata-curation.md).
+RRID_RESOLVER = "https://scicrunch.org/resolver/"
+
+
+def rrid_of(d):
+    """The record's Research Resource Identifier in the form to cite,
+    `RRID:SCR_003931`, or None.  The store keeps it as an identifier whose
+    notation carries the prefix."""
+    for ident in d.get("identifiers") or []:
+        note = str(ident.get("notation") or "")
+        if re.fullmatch(r"RRID:[A-Za-z][A-Za-z0-9_.:-]*", note):
+            return note
+    return None
+
+
+def project_name(d):
+    return (d.get("short_name") or d.get("display_label") or d.get("title")
+            or "")
 
 
 def links_of(d):
@@ -350,8 +379,7 @@ def links_of(d):
     an icon with no visible text -- thirty-five links all called "Home page"
     is a links list that cannot be used.
     """
-    name = (d.get("short_name") or d.get("display_label") or d.get("title")
-            or "")
+    name = project_name(d)
     home = one(d, "foaf:homepage")
     repo = one(d, "dlthings:code_repository")
     out = []
