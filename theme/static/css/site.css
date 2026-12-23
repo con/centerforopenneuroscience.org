@@ -1263,18 +1263,30 @@ a.heading-link:hover::after {
 .explore-page [data-con-graph] { min-height: 500px; }
 
 /* projects.html -- the "Graph (...)" disclosure under an entry, drawn by
-   js/con-graph.js when opened; styled as the people and publications lists
-   it sits with */
-.projects details.graph { margin: 0.4em 0; }
-.projects details.graph > summary { cursor: pointer; list-style: none; color: #777; font-size: 0.92em; }
-.projects details.graph > summary::-webkit-details-marker { display: none; }
-.projects details.graph > summary::before {
+   js/con-graph.js when opened, and the "NeuroSchema graph" one, filled by
+   js/con-embed.js; styled as the people and publications lists they sit
+   with */
+.projects details.graph,
+.projects details.neuroschema { margin: 0.4em 0; }
+.projects details.graph > summary,
+.projects details.neuroschema > summary { cursor: pointer; list-style: none; color: #777; font-size: 0.92em; }
+.projects details.graph > summary::-webkit-details-marker,
+.projects details.neuroschema > summary::-webkit-details-marker { display: none; }
+.projects details.graph > summary::before,
+.projects details.neuroschema > summary::before {
   content: "\25B8"; display: inline-block; width: 1em; color: #999;
   transition: transform .12s ease-out;
 }
-.projects details.graph[open] > summary::before { transform: rotate(90deg); }
-.projects details.graph > summary:hover { color: #337ab7; }
+.projects details.graph[open] > summary::before,
+.projects details.neuroschema[open] > summary::before { transform: rotate(90deg); }
+.projects details.graph > summary:hover,
+.projects details.neuroschema > summary:hover { color: #337ab7; }
 .projects details.graph .con-graph { margin: 8px 0 4px; }
+.projects details.neuroschema .embed-more { margin: 0.4em 0; font-size: 0.92em; color: #666; }
+.projects details.neuroschema iframe {
+  display: block; width: 100%; height: 520px; margin: 8px 0 4px;
+  border: 1px solid #d9d6cc; border-radius: 8px;
+}
 
 /* The search button in the navbar: the magnifier alone on a row of words,
    named only where the menu is a column (phones) and to screen readers. */

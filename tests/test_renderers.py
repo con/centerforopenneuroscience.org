@@ -108,6 +108,82 @@ def test_malformed_record_is_refused(store_copy):
     assert "not well-formed" in p.stderr
 
 
+# --- another site's graph ---------------------------------------------------
+
+@pytest.mark.ai_generated
+def test_a_project_with_a_neuroschema_id_offers_its_graph(store_copy):
+    """A record carrying `neuroschema:<id>` gets a closed "NeuroSchema
+    graph" naming the frame to load; a record without one gets none, and
+    the page itself loads nothing from neuroschema.org.
+
+    Asserted per project, not over the page: the store gains such ids of
+    its own, and the test has to hold before and after."""
+    f = store_copy / "metadata/records/XYZProject/bids.yaml"
+    d = yaml.safe_load(f.read_text())
+    d["identifiers"] = [{"creator": "xyzrins:projects/neuroschema",
+                         "notation": "neuroschema:bids",
+                         "schema_type": "dlthings:Identifier"}]
+    f.write_text(yaml.safe_dump(d))
+    # an identifier of another kind is not one
+    f = store_copy / "metadata/records/XYZProject/datalad.yaml"
+    d = yaml.safe_load(f.read_text())
+    d["identifiers"] = [{"notation": "https://neuroschema.org/o/datalad/",
+                         "schema_type": "dlthings:Identifier"}]
+    f.write_text(yaml.safe_dump(d))
+    root = ET.fromstring(run("render_projects.py", store=store_copy).stdout)
+
+    def row(anchor):
+        return next(r for r in root.iter("div") if r.get("class") == "row"
+                    and r.find("h2") is not None
+                    and r.find("h2").get("id") == anchor)
+
+    assert not row("datalad").findall(".//details[@class='neuroschema']")
+    # under BIDS's own heading, a direct child like its other disclosures
+    folds = row("bids").findall("details[@class='neuroschema']")
+    assert [x.get("data-embed-src") for x in folds] == [
+        "https://neuroschema.org/ecosystem/embed/?only=bids&theme=light"]
+    fold = folds[0]
+    assert fold.get("open") is None
+    assert fold.get("data-embed-title") == "BIDS in the NeuroSchema ecosystem graph"
+    assert fold.find("summary").text == "NeuroSchema graph"
+    assert fold.find("div[@class='embed-slot']") is not None
+    # without JavaScript there is still a way to the graph
+    assert [a.get("href") for a in fold.iter("a")] == [
+        "https://neuroschema.org/ecosystem/?focus=bids"]
+    # nothing fetched until one is opened
+    assert not list(root.iter("iframe"))
+
+
+@pytest.mark.ai_generated
+def test_an_embed_is_fetched_only_when_opened_and_only_once():
+    """con-embed.js: no frame, so no request to the other site, until the
+    reader opens the <details>; reopening keeps the frame it made."""
+    pw = pytest.importorskip("playwright.sync_api")
+    src = "https://neuroschema.org/ecosystem/embed/?only=bids"
+    with pw.sync_playwright() as p:
+        browser = _browser(p)
+        pg = browser.new_page()
+        asked = []
+        pg.route("https://neuroschema.org/**", lambda route: (
+            asked.append(route.request.url),
+            route.fulfill(content_type="text/html", body="<p>their graph</p>")))
+        pg.set_content(
+            f'<details data-embed-src="{src}" data-embed-title="BIDS there">'
+            '<summary>NeuroSchema graph</summary>'
+            '<div class="embed-slot"></div></details>')
+        pg.add_script_tag(path=str(HERE / "theme/static/js/con-embed.js"))
+        assert pg.locator("iframe").count() == 0 and not asked
+        pg.locator("summary").click()
+        pg.frame_locator("iframe").locator("p").wait_for()
+        assert pg.locator("iframe").get_attribute("title") == "BIDS there"
+        pg.locator("summary").click()
+        pg.locator("summary").click()
+        pg.wait_for_timeout(200)
+        assert pg.locator("iframe").count() == 1
+        assert asked == [src]
+        browser.close()
+
+
 # --- silent skips ---------------------------------------------------------
 
 @pytest.mark.ai_generated
@@ -264,22 +340,17 @@ def test_subprojects_follow_their_parent(projects):
     names = [re.sub(r"<[^>]+>", "", m).strip()
              for m in re.findall(r"<h2[^>]*>(.*?)</h2>", projects[i:j], re.S)]
     bids = names.index("Brain Imaging Data Structure (BIDS)")
-    # BIDS's sub-projects, from the store: it gains one now and then (BEP047)
-    kids = set()
-    for f in (STORE / "metadata/records/XYZProject").glob("*.yaml"):
-        d = yaml.safe_load(f.read_text())
-        label = d.get("display_label") or d.get("title")
-        if "xyzrins:projects/bids" in (d.get("part_of") or []) and label in names:
-            kids.add(label)
-    assert {"BEP020", "BEP028", "BEP032", "BEP044", "BIDS 2.0"} <= kids
-    for kid in kids:
+    for kid in ("BEP020", "BEP028", "BEP032", "BEP044", "BIDS 2.0"):
         assert names.index(kid) > bids, f"{kid} should follow BIDS"
     dicom = names.index("DICOM")
     for kid in ("DICOM WG-16", "DICOM WG-32"):
         assert names.index(kid) > dicom, f"{kid} should follow DICOM"
     # and contiguously -- nothing unrelated wedged between a parent and its
-    # children
-    assert set(names[bids + 1:bids + 1 + len(kids)]) == kids
+    # children.  However many there are: the store adds BEPs (047 and 036
+    # arrived with one update), and a count written here failed that update.
+    family = [n for n in names if re.fullmatch(r"BEP\d+|BIDS 2\.0", n)]
+    assert len(family) >= 5
+    assert set(names[bids + 1:bids + 1 + len(family)]) == set(family)
 
 
 @pytest.mark.ai_generated

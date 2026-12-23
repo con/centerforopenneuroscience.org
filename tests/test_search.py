@@ -177,6 +177,7 @@ def test_sections_survive_markup_that_is_not_well_formed():
       <body><div data-search-ignore><p>menu</br><img src=x></div>
       <p>intro<h2 id="a_">First <a href="#a_">one</a></h2><p>alpha<br>beta
       <details class="people"><summary>2 people</summary><ul><li>X</ul></details>
+      <details class="neuroschema"><summary>NeuroSchema graph</summary><p>theirs</details>
       <h2>no anchor</h2><p>gamma</p>
       <h3 id="b_">Second</h3><div data-pub-app=""><li>a paper</div>delta
       </body></html>"""

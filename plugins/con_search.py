@@ -45,6 +45,8 @@ NOT_PAGES = {"theme", "404.html"}
 EXCLUDE = [
     # filled or drawn by the browser when opened
     ("details", "graph"), ("details", "publications"),
+    # another site's graph, under the same words for every project
+    ("details", "neuroschema"),
     # who-works-on-what lists, closed until asked for: with them every
     # query for a project also "found" each of its people, and the reverse
     ("details", "related"), ("details", "people"),
