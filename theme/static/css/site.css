@@ -1021,8 +1021,10 @@ ul>.list-group-item:before {
    text is not a link, so a click selects it instead of navigating, and
    `user-select: all` makes that click take exactly "RRID:SCR_003931". */
 .projects .project-meta .contact { white-space: nowrap; }  /* chips and RRID wrap together */
-.projects .project-meta .contact .rrid {
-  -webkit-user-select: none; user-select: none;  /* its hidden label stays out of a copy */
+/* The chips' hidden labels stay out of a copy: selecting the whole strip
+   gave "... DataLad home pageRRID:SCR_003931". */
+.projects .project-meta .contact a {
+  -webkit-user-select: none; user-select: none;
 }
 .projects .project-meta .contact .rrid:focus-visible { outline-offset: 0; }  /* clear of the text */
 .projects .project-meta .rrid-id {

@@ -1767,6 +1767,8 @@ def test_a_project_shows_its_rrid_as_text_to_copy(projects):
     rrid_of = render_projects.rrid_of
     assert rrid_of({"identifiers": [{"notation": "datalad"},
                                     {"notation": "RRID:AB_2298772"}]}) == "RRID:AB_2298772"
+    # not every authority writes PREFIX_number
+    assert rrid_of({"identifiers": [{"notation": "RRID:MGI:5651135"}]}) == "RRID:MGI:5651135"
     for other in ({}, {"identifiers": [{"notation": "SCR_003931"}]},
                   {"identifiers": [{"notation": 'RRID:"><script>'}]}):
         assert rrid_of(other) is None

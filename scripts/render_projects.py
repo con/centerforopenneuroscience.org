@@ -352,7 +352,7 @@ def rrid_of(d):
     notation carries the prefix."""
     for ident in d.get("identifiers") or []:
         note = str(ident.get("notation") or "")
-        if re.fullmatch(r"RRID:[A-Za-z]+_[A-Za-z0-9_:-]+", note):
+        if re.fullmatch(r"RRID:[A-Za-z][A-Za-z0-9_.:-]*", note):
             return note
     return None
 
