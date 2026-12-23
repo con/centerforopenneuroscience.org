@@ -100,6 +100,10 @@ linkchecker --check-extern -f .linkcheckerrc -t 1 http://localhost:8000
      `data-controls`) becomes a graph. Its libraries are bundled in
      `theme/static/vendor/con-graph/` (`make graph-vendor`, see
      `theme/graph-vendor/README.md`).
+   - A project whose record carries a `neuroschema:<id>` identifier also
+     gets a closed "NeuroSchema graph": NeuroSchema's own embeddable view
+     of that node (`conrecords.neuroschema_details`), put in a frame by
+     `theme/static/js/con-embed.js` only when a reader opens it.
 
 4. **Search** (the magnifier in the navbar)
    - `plugins/con_search.py`, a Pelican plugin (standard library only),

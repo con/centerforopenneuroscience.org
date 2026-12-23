@@ -12,6 +12,7 @@ renderer learned to group children under their parent, and the same shape of
 bug was sitting in `render_whoweare.py`.  One copy, imported.
 """
 import functools
+import html
 import os
 import pathlib
 import re
@@ -247,6 +248,43 @@ def accession(d):
     DANDI:000027."""
     return next((i["notation"] for i in d.get("identifiers") or []
                  if re.match(r"(OPENNEURO|DANDI):\S+$", str(i.get("notation", "")))), None)
+
+
+NEUROSCHEMA = "https://neuroschema.org/ecosystem/"
+
+
+def neuroschema_id(d):
+    """The id of its node in NeuroSchema's ecosystem graph, where the record
+    carries one: `bids` of the identifier `neuroschema:bids` (the store's
+    docs/metadata-curation.md, "An id in NeuroSchema")."""
+    for i in d.get("identifiers") or []:
+        m = re.match(r"neuroschema:([a-z0-9][a-z0-9-]*)$", str(i.get("notation", "")))
+        if m:
+            return m.group(1)
+    return None
+
+
+def neuroschema_details(node, name, indent):
+    """A closed "NeuroSchema graph" that con-embed.js fills when opened.
+
+    NeuroSchema's own picture of the thing: the standards, archives and
+    vocabularies it links to, as https://neuroschema.org/api-docs/#embed
+    offers it for embedding.  Nothing is requested from neuroschema.org
+    until a reader opens it; the link inside works without JavaScript.
+    """
+    # theme: the embed follows the reader's system colours unless told, and
+    # this site is light whatever they are
+    src = html.escape(f"{NEUROSCHEMA}embed/?only={node}&theme=light")
+    return [f'{indent}<details class="neuroschema" '
+            f'data-embed-src="{src}" '
+            f'data-embed-title="{html.escape(name)} in the NeuroSchema ecosystem graph">',
+            f'{indent}  <summary>NeuroSchema graph</summary>',
+            f'{indent}  <p class="embed-more">What {html.escape(name)} links to among '
+            'standards, archives and vocabularies, as '
+            f'<a href="{NEUROSCHEMA}?focus={node}">NeuroSchema\'s ecosystem graph</a> '
+            'has it.</p>',
+            f'{indent}  <div class="embed-slot"></div>',
+            f'{indent}</details>']
 
 
 OBJECTIVE = "xyzrins:objectives/"

@@ -21,6 +21,8 @@ from conrecords import (
     RECORDS,
     STORE_ROOT,
     TIERS,
+    neuroschema_details,
+    neuroschema_id,
     one,
     person_name,
     publication_projects,
@@ -576,6 +578,12 @@ def render():
                            f'data-sources="con" data-root="{html.escape(node)}" '
                            f'data-depth="1"></div>')
                 out.append('\t\t</details>')
+            # NeuroSchema's graph of the same thing, for a standard or an
+            # archive it shows: theirs, embedded, where ours above is of
+            # the project's people, parts and publications.
+            ns = neuroschema_id(d)
+            if ns:
+                out += neuroschema_details(ns, d.get("short_name") or name, "\t\t")
             out.append('\t  </div>')
     out += ['  </section>', '</body>', '', '</html>', '']
     return "\n".join(out), order, skipped
