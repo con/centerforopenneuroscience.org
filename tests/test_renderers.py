@@ -346,9 +346,11 @@ def test_subprojects_follow_their_parent(projects):
     for kid in ("DICOM WG-16", "DICOM WG-32"):
         assert names.index(kid) > dicom, f"{kid} should follow DICOM"
     # and contiguously -- nothing unrelated wedged between a parent and its
-    # children
-    assert set(names[bids + 1:bids + 6]) == {"BEP020", "BEP028", "BEP032",
-                                             "BEP044", "BIDS 2.0"}
+    # children.  However many there are: the store adds BEPs (047 and 036
+    # arrived with one update), and a count written here failed that update.
+    family = [n for n in names if re.fullmatch(r"BEP\d+|BIDS 2\.0", n)]
+    assert len(family) >= 5
+    assert set(names[bids + 1:bids + 1 + len(family)]) == set(family)
 
 
 @pytest.mark.ai_generated
