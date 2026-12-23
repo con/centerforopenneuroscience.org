@@ -89,15 +89,19 @@ def recorded_urls(store, key):
             if u.startswith(("http://", "https://"))]
 
 
-def answers(url, size):
-    """Does `url` serve something of `size` bytes?"""
+def answers(url, size, sized=False):
+    """Does `url` serve something of `size` bytes?
+
+    sized: the answer must state its size -- for a URL of somebody else's
+    site, whose "not found" may well be a 200 of unstated length.
+    """
     req = urllib.request.Request(url, method="HEAD",
                                  headers={"User-Agent": "con-store-update"})
     for attempt in (1, 2):          # the hosts have spells of 502s
         try:
             with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310
                 n = r.headers.get("Content-Length")
-                return r.status == 200 and (n is None or int(n) == size)
+                return r.status == 200 and (int(n) == size if n else not sized)
         except urllib.error.HTTPError as e:
             if e.code < 500:
                 return False
@@ -142,8 +146,9 @@ def main():
         skey = run("git", "annex", "lookupkey", src, cwd=store).strip()
         hashdirs = [run("git", "annex", "examinekey", f"--format=${{{h}}}", skey, cwd=store)
                     for h in ("hashdirlower", "hashdirmixed")]
-        candidates = candidate_urls(remotes, skey, hashdirs) + recorded_urls(store, skey)
-        urls = [u for u in dict.fromkeys(candidates) if answers(u, size)]
+        ours = candidate_urls(remotes, skey, hashdirs)
+        urls = [u for u in dict.fromkeys(ours + recorded_urls(store, skey))
+                if answers(u, size, sized=u not in ours)]
         if not urls:
             failed.append(f"{f}: neither the store's remotes nor the URLs it has "
                           f"recorded serve `{src}` yet")
