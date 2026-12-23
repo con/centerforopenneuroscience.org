@@ -15,28 +15,30 @@ import html
 import os
 import sys
 
-from conrecords import INTROS, RECORDS, load_yaml, one, write_page
+from conrecords import INTROS, RECORDS, STORE_ROOT, attrs, load_yaml, one, write_page
 from render_whoweare import page_anchors
 
 FUNDER = "marcrel:fnd"
 FUNDING = "FRAPO:Funding"
-# the funders' logos already in the theme; a funder without one gets its name
-LOGOS = {"ror:01cwqze88": "/theme/img/3rd/nih-logo.png",
-         "ror:021nxhr62": "/theme/img/3rd/nsf-logo.gif"}
-# which section of the page a funder belongs in; the records do not say.
-# "Federal" is any country's: NIH and NSF, and Germany's BMBF.
-SECTOR = {"ror:01cwqze88": "Federal", "ror:021nxhr62": "Federal",
-          "ror:04pz7b180": "Federal",
-          "xyzrins:organizations/meta": "Corporate",
-          "ror:05ghs6f64": "Non-profit"}
-# A funder the store names but SECTOR does not yet know goes under OTHER, and
-# is reported (as a warning annotation in GitHub Actions) without failing: a
-# new grant in the store must not stop the daily update (scripts/store-update).
+# Which section of the page a funder belongs in follows from what kind of
+# organization its record says it is: `dcterms:type`, in ROR's vocabulary (the
+# store's docs/metadata-curation.md, "What kind of organization").  The first
+# line that names one of a funder's types decides; `funder` itself says
+# nothing.  "Federal" is any country's government: NIH and NSF, and Germany's
+# BMBF.
+TYPE_SECTION = [("government", "Federal"),
+                ("company", "Corporate"),
+                ("nonprofit", "Non-profit"),
+                ("healthcare", "Non-profit"),
+                ("education", "Non-profit")]
+# A funder whose record has none of those types goes under OTHER, and is
+# reported (as a warning annotation in GitHub Actions) without failing: a new
+# grant in the store must not stop the daily update (scripts/store-update).
 # Its pull request then shows the grant under "Other", and
-# test_support_is_in_sections_with_a_sidebar fails there until SECTOR names
-# the funder.
+# test_support_is_in_sections_with_a_sidebar fails there until the store
+# says what the funder is.
 OTHER = "Other"
-SECTIONS = ["Institutional", "Federal", "Corporate", "Non-profit", OTHER]
+SECTIONS = ["Institutional", *dict.fromkeys(s for _, s in TYPE_SECTION), OTHER]
 # an award page that the identifier alone determines
 AWARD_URL = {"ror:021nxhr62": "https://www.nsf.gov/awardsearch/showAward?AWD_ID={}"}
 
@@ -76,11 +78,25 @@ def link_html(inner, href):
     return f'<a href="{html.escape(href)}">{inner}</a>' if href else inner
 
 
+def sector(d):
+    """The page section of the organization with record d."""
+    types = attrs(d, "dcterms:type")
+    return next((s for t, s in TYPE_SECTION if t in types), OTHER)
+
+
+def logo(slug):
+    """Theme path of an organization's logo, or None: the store's
+    content/organizations/<slug>/logo.*, which sync_assets_to_theme.py copies."""
+    found = sorted((STORE_ROOT / "content/organizations" / slug).glob("logo.*"))
+    return f"/theme/img/organizations/{slug}/{found[0].name}" if found else None
+
+
 def render():
-    funders = {}
+    funders, slugs = {}, {}
     for f in sorted((RECORDS / "XYZOrganization").glob("*.yaml")):
         d = load_yaml(f)
         funders[d["pid"]] = d
+        slugs[d["pid"]] = f.stem
     grants, skipped, unsorted = {}, [], set()
     for f in sorted((RECORDS / "XYZGrant").glob("*.yaml")):
         g = load_yaml(f)
@@ -91,7 +107,7 @@ def render():
         if not who:
             skipped.append((f.stem, f"no known funder ({named})"))
             continue
-        if who[0] not in SECTOR:
+        if sector(funders[who[0]]) == OTHER:
             unsorted.add(who[0])
         grants.setdefault(who[0], []).append(g)
     funds = funded_projects(page_anchors())
@@ -117,20 +133,18 @@ def render():
     if intros.get("Institutional"):
         out.append(intros["Institutional"].rstrip())
     # by section; within one, the funder with the most grants first
-    def sector(pid):
-        return SECTOR.get(pid, OTHER)
-
-    order = sorted(grants, key=lambda p: (SECTIONS.index(sector(p)), -len(grants[p]), p))
+    order = sorted(grants, key=lambda p: (SECTIONS.index(sector(funders[p])),
+                                          -len(grants[p]), p))
     section = "Institutional"
     for pid in order:
-        if sector(pid) != section:
-            section = sector(pid)
-            out.append(f'\t<h1>{section}</h1>')
         d = funders[pid]
+        if sector(d) != section:
+            section = sector(d)
+            out.append(f'\t<h1>{section}</h1>')
         name = d.get("name") or d.get("display_label")
-        logo = LOGOS.get(pid)
+        img = logo(slugs[pid])
         # every funder's heading is the same: a logo of one height, then the name
-        head = ((f'<img src="{logo}" alt="" />' if logo
+        head = ((f'<img src="{html.escape(img)}" alt="" />' if img
                  else '<span class="no-logo"></span>')
                 + f'<span>{html.escape(name)}</span>')
         out += ['\t<div class="funder">',
@@ -157,8 +171,9 @@ def render():
     for pid in sorted(unsorted):
         # an annotation on the run where there is one, else a plain note
         lead = "::warning::" if os.environ.get("GITHUB_ACTIONS") else "NOTE "
-        print(f"{lead}funder {pid} is in no section of SECTOR in "
-              f"scripts/render_support.py; listed under {OTHER!r}", file=sys.stderr)
+        print(f"{lead}funder {pid} has no dcterms:type that TYPE_SECTION in "
+              f"scripts/render_support.py knows; listed under {OTHER!r}",
+              file=sys.stderr)
     return "\n".join(out) + "\n", skipped
 
 

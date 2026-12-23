@@ -108,6 +108,82 @@ def test_malformed_record_is_refused(store_copy):
     assert "not well-formed" in p.stderr
 
 
+# --- another site's graph ---------------------------------------------------
+
+@pytest.mark.ai_generated
+def test_a_project_with_a_neuroschema_id_offers_its_graph(store_copy):
+    """A record carrying `neuroschema:<id>` gets a closed "NeuroSchema
+    graph" naming the frame to load; a record without one gets none, and
+    the page itself loads nothing from neuroschema.org.
+
+    Asserted per project, not over the page: the store gains such ids of
+    its own, and the test has to hold before and after."""
+    f = store_copy / "metadata/records/XYZProject/bids.yaml"
+    d = yaml.safe_load(f.read_text())
+    d["identifiers"] = [{"creator": "xyzrins:projects/neuroschema",
+                         "notation": "neuroschema:bids",
+                         "schema_type": "dlthings:Identifier"}]
+    f.write_text(yaml.safe_dump(d))
+    # an identifier of another kind is not one
+    f = store_copy / "metadata/records/XYZProject/datalad.yaml"
+    d = yaml.safe_load(f.read_text())
+    d["identifiers"] = [{"notation": "https://neuroschema.org/o/datalad/",
+                         "schema_type": "dlthings:Identifier"}]
+    f.write_text(yaml.safe_dump(d))
+    root = ET.fromstring(run("render_projects.py", store=store_copy).stdout)
+
+    def row(anchor):
+        return next(r for r in root.iter("div") if r.get("class") == "row"
+                    and r.find("h2") is not None
+                    and r.find("h2").get("id") == anchor)
+
+    assert not row("datalad").findall(".//details[@class='neuroschema']")
+    # under BIDS's own heading, a direct child like its other disclosures
+    folds = row("bids").findall("details[@class='neuroschema']")
+    assert [x.get("data-embed-src") for x in folds] == [
+        "https://neuroschema.org/ecosystem/embed/?only=bids&theme=light"]
+    fold = folds[0]
+    assert fold.get("open") is None
+    assert fold.get("data-embed-title") == "BIDS in the NeuroSchema ecosystem graph"
+    assert fold.find("summary").text == "NeuroSchema graph"
+    assert fold.find("div[@class='embed-slot']") is not None
+    # without JavaScript there is still a way to the graph
+    assert [a.get("href") for a in fold.iter("a")] == [
+        "https://neuroschema.org/ecosystem/?focus=bids"]
+    # nothing fetched until one is opened
+    assert not list(root.iter("iframe"))
+
+
+@pytest.mark.ai_generated
+def test_an_embed_is_fetched_only_when_opened_and_only_once():
+    """con-embed.js: no frame, so no request to the other site, until the
+    reader opens the <details>; reopening keeps the frame it made."""
+    pw = pytest.importorskip("playwright.sync_api")
+    src = "https://neuroschema.org/ecosystem/embed/?only=bids"
+    with pw.sync_playwright() as p:
+        browser = _browser(p)
+        pg = browser.new_page()
+        asked = []
+        pg.route("https://neuroschema.org/**", lambda route: (
+            asked.append(route.request.url),
+            route.fulfill(content_type="text/html", body="<p>their graph</p>")))
+        pg.set_content(
+            f'<details data-embed-src="{src}" data-embed-title="BIDS there">'
+            '<summary>NeuroSchema graph</summary>'
+            '<div class="embed-slot"></div></details>')
+        pg.add_script_tag(path=str(HERE / "theme/static/js/con-embed.js"))
+        assert pg.locator("iframe").count() == 0 and not asked
+        pg.locator("summary").click()
+        pg.frame_locator("iframe").locator("p").wait_for()
+        assert pg.locator("iframe").get_attribute("title") == "BIDS there"
+        pg.locator("summary").click()
+        pg.locator("summary").click()
+        pg.wait_for_timeout(200)
+        assert pg.locator("iframe").count() == 1
+        assert asked == [src]
+        browser.close()
+
+
 # --- silent skips ---------------------------------------------------------
 
 @pytest.mark.ai_generated
@@ -270,9 +346,11 @@ def test_subprojects_follow_their_parent(projects):
     for kid in ("DICOM WG-16", "DICOM WG-32"):
         assert names.index(kid) > dicom, f"{kid} should follow DICOM"
     # and contiguously -- nothing unrelated wedged between a parent and its
-    # children
-    assert set(names[bids + 1:bids + 6]) == {"BEP020", "BEP028", "BEP032",
-                                             "BEP044", "BIDS 2.0"}
+    # children.  However many there are: the store adds BEPs (047 and 036
+    # arrived with one update), and a count written here failed that update.
+    family = [n for n in names if re.fullmatch(r"BEP\d+|BIDS 2\.0", n)]
+    assert len(family) >= 5
+    assert set(names[bids + 1:bids + 1 + len(family)]) == set(family)
 
 
 @pytest.mark.ai_generated
@@ -1021,7 +1099,7 @@ def test_support_lists_every_grant_under_its_funder():
     grants = list((STORE / "metadata/records/XYZGrant").glob("*.yaml"))
     # one per grant, and CCN's hosting in the same markup
     assert out.count('<span class="grant-title">') == len(grants) + 1
-    nsf = out[out.index("nsf-logo"):]
+    nsf = out[out.index("organizations/nsf/logo"):]
     assert "showAward?AWD_ID=1429999" in nsf
     assert "reporter.nih.gov/project-details/8999833" in out
     # instruments name their funding as projects do, and are listed too
@@ -1047,8 +1125,9 @@ def test_a_grant_without_a_known_funder_is_reported_not_silent(store_copy):
 
 @pytest.mark.ai_generated
 def test_a_funder_new_to_the_page_is_listed_not_fatal(store_copy):
-    """A grant from a funder SECTOR does not know must not stop the build:
-    the daily store update failed on BMBF and The Neuro."""
+    """A grant from a funder whose record does not say what it is (NITRC has
+    no dcterms:type) must not stop the build: the daily store update failed
+    on BMBF and The Neuro when the sections were a table in the script."""
     org = store_copy / "metadata/records/XYZOrganization/nitrc.yaml"
     pid = yaml.safe_load(org.read_text())["pid"]
     f = store_copy / "metadata/records/XYZGrant/nsf-1429999.yaml"
@@ -1066,6 +1145,37 @@ def test_a_funder_new_to_the_page_is_listed_not_fatal(store_copy):
     other = p.stdout[p.stdout.index("<h1>Other</h1>"):]
     assert "NITRC" in other and "DataGit" in other
     assert re.findall(r"<h1>(.*?)</h1>", p.stdout)[-1] == "Other"
+
+
+@pytest.mark.ai_generated
+def test_a_funders_section_and_logo_come_from_the_store(store_copy):
+    """The section is read from the organization's dcterms:type and the logo
+    from the store's content/organizations/<record>/, neither from a table."""
+    bmbf_logos = store_copy / "content/organizations/bmbf"
+    for f in bmbf_logos.glob("logo.*"):    # none today; the store may add one
+        f.unlink()
+    out = run("render_support.py", store=store_copy).stdout
+    federal = out[out.index("<h1>Federal</h1>"):out.index("<h1>Corporate</h1>")]
+    assert re.search(r'<img src="/theme/img/organizations/nih/logo\.\w+" alt="" />',
+                     federal)
+    assert "Federal Ministry of Education and Research" in federal
+    # without a logo in the store the slot stays, empty
+    bmbf = federal[federal.index("https://www.bmbf.de"):]
+    assert bmbf.index('class="no-logo"') < bmbf.index("Federal Ministry")
+
+    f = store_copy / "metadata/records/XYZOrganization/bmbf.yaml"
+    d = yaml.safe_load(f.read_text())
+    for a in d["attributes"]:
+        if a["predicate"] == "dcterms:type" and a["value"] == "government":
+            a["value"] = "company"
+    f.write_text(yaml.safe_dump(d))
+    logo = bmbf_logos / "logo.svg"
+    logo.parent.mkdir(parents=True, exist_ok=True)
+    logo.write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    out = run("render_support.py", store=store_copy).stdout
+    corporate = out[out.index("<h1>Corporate</h1>"):out.index("<h1>Non-profit</h1>")]
+    assert "Federal Ministry of Education and Research" in corporate
+    assert '<img src="/theme/img/organizations/bmbf/logo.svg" alt="" />' in corporate
 
 
 def ours():
@@ -1572,11 +1682,10 @@ def test_project_descriptions_link_records_by_pid_and_resolve_here(projects):
 def test_support_is_in_sections_with_a_sidebar():
     out = run("render_support.py").stdout
     heads = re.findall(r"<h1>(.*?)</h1>", out)
-    assert heads[:3] == ["Institutional", "Federal", "Corporate"]
-    # The Neuro's prize, once the pinned store has it; never "Other", where
-    # a funder goes that SECTOR has yet to be told about.  That makes this
-    # test, on the store update's pull request, what asks for the new entry.
-    assert heads[3:] in ([], ["Non-profit"])
+    # never "Other", where a funder goes whose record has no dcterms:type
+    # the page knows.  That makes this test, on the store update's pull
+    # request, what asks for the store to say what the new funder is.
+    assert heads == ["Institutional", "Federal", "Corporate", "Non-profit"]
     assert '<meta name="table_of_contents" content="true" />' in out
     # a funder's heading is a link to the funder, so not a sidebar entry
     assert '<h2 data-hidden-from-toc="true"><a href="https://www.nih.gov">' in out
