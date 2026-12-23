@@ -1719,3 +1719,28 @@ def test_publications_end_with_their_doi():
     assert meta.endswith(
         '<a class="pub-doi" href="https://doi.org/10.1038/s41467-026-76599-w">'
         'doi:10.1038/s41467-026-76599-w</a>')
+
+
+@pytest.mark.ai_generated
+@pytest.mark.parametrize("identifiers,attributes", [
+    (["0000-0002-1500-2143"], []),                                     # typed only
+    (["0000-0002-1500-2143"], ["https://orcid.org/0000-0002-1500-2143"]),  # both
+    ([], ["https://orcid.org/0000-0002-1500-2143"]),                   # attribute only
+    (["0000-0002-1500-2143"], ["https://orcid.org/0000-0001-6755-0259"]),  # they differ
+])
+def test_an_orcid_is_linked_once_wherever_the_record_keeps_it(identifiers, attributes):
+    """The store keeps an ORCID as a typed identifier; imported records
+    still carry it as the `dlthings:orcid` attribute, and some have both.
+    Reading only the attribute left the hand-written records (Brock Wester,
+    Tek Raj Chhetri, Ben Dichter...) without their link.  Where the two
+    disagree, the identifier is the one linked."""
+    from render_whoweare import contact_links
+
+    person = {
+        "identifiers": [{"schema_type": "xyzri:ORCID", "creator": "ror:04fa4r544",
+                         "notation": n} for n in identifiers],
+        "attributes": [{"predicate": "dlthings:orcid", "value": v}
+                       for v in attributes],
+    }
+    assert contact_links(person) == [
+        '<a href="https://orcid.org/0000-0002-1500-2143" class="orcid">ORCID</a>']

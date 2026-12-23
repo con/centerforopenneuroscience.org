@@ -261,10 +261,19 @@ def phone_text(uri):
     return f"{m[1]} ({m[2]}) {m[3]}-{m[4]}" if m else v
 
 
+def contact_values(d, pred):
+    """What a record gives for one line of CONTACTS.  An ORCID is read
+    wherever the record keeps it (congraph.orcids), so one stored only as a
+    typed identifier is linked like one stored as the attribute."""
+    if pred == "dlthings:orcid":
+        return ["https://orcid.org/" + orcid for orcid in congraph.orcids(d)]
+    return attrs(d, pred)
+
+
 def contact_links(d):
     out, seen_classes = [], set()
     for pred, cls, label in CONTACTS:
-        for v in attrs(d, pred):
+        for v in contact_values(d, pred):
             c, text = cls, label
             if pred == "foaf:account":
                 c, text = next(((k2, t) for host, (k2, t) in ACCOUNT_CLASS.items()

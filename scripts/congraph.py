@@ -118,6 +118,17 @@ def norm_orcid(value):
     return m.group(0) if m else None
 
 
+def orcids(d):
+    """The ORCID iDs a record carries, without repeats.  The typed
+    identifier (`xyzri:ORCID`) comes first: it is where the store keeps an
+    ORCID, and the `dlthings:orcid` attribute is the importers' older form
+    of the same fact."""
+    found = [ident.get("notation") for ident in d.get("identifiers") or []
+             if str(ident.get("schema_type", "")).endswith(":ORCID")]
+    found += attrs(d, "dlthings:orcid")
+    return list(dict.fromkeys(filter(None, (norm_orcid(str(v)) for v in found))))
+
+
 # --- CON's own graph, from the record store ----------------------------
 
 def _mapped(d):
@@ -156,13 +167,9 @@ def _keys(kind, d):
         st, note = ident.get("schema_type", ""), str(ident.get("notation", ""))
         if st.endswith(":DOI"):
             out.add("doi:" + norm_doi(note))
-        elif st.endswith(":ORCID") and norm_orcid(note):
-            out.add("orcid:" + norm_orcid(note))
         elif st.endswith(":ROR"):
             out.add("ror:" + note.rsplit("/", 1)[-1])
-    for v in attrs(d, "dlthings:orcid"):
-        if norm_orcid(v):
-            out.add("orcid:" + norm_orcid(v))
+    out.update("orcid:" + orcid for orcid in orcids(d))
     for v in attrs(d, "dlthings:ror"):
         out.add("ror:" + v.rsplit("/", 1)[-1])
     if kind == "publication" and (d.get("title") or d.get("display_label")):
