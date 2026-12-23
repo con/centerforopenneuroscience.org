@@ -38,7 +38,9 @@ import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS = HERE / "scripts"
-STORE = HERE / "sourcedata/con-site-specific"
+# the store the scripts read: CON_RECORD_STORE where it is set (conrecords.py)
+STORE = pathlib.Path(os.environ.get("CON_RECORD_STORE",
+                                    HERE / "sourcedata/con-site-specific"))
 
 sys.path.insert(0, str(SCRIPTS))
 
@@ -1043,6 +1045,29 @@ def test_a_grant_without_a_known_funder_is_reported_not_silent(store_copy):
     assert "nsf-1429999" in p.stderr
 
 
+@pytest.mark.ai_generated
+def test_a_funder_new_to_the_page_is_listed_not_fatal(store_copy):
+    """A grant from a funder SECTOR does not know must not stop the build:
+    the daily store update failed on BMBF and The Neuro."""
+    org = store_copy / "metadata/records/XYZOrganization/nitrc.yaml"
+    pid = yaml.safe_load(org.read_text())["pid"]
+    f = store_copy / "metadata/records/XYZGrant/nsf-1429999.yaml"
+    d = yaml.safe_load(f.read_text())
+    d["attributed_to"][0]["object"] = pid
+    f.write_text(yaml.safe_dump(d))
+    p = run("render_support.py", store=store_copy)
+    assert pid in p.stderr and "Other" in p.stderr
+    assert "::warning" not in p.stderr
+    p = subprocess.run([sys.executable, str(SCRIPTS / "render_support.py")],
+                       capture_output=True, text=True,
+                       env=dict(os.environ, CON_RECORD_STORE=str(store_copy),
+                                GITHUB_ACTIONS="true"))
+    assert p.returncode == 0 and f"::warning::funder {pid}" in p.stderr
+    other = p.stdout[p.stdout.index("<h1>Other</h1>"):]
+    assert "NITRC" in other and "DataGit" in other
+    assert re.findall(r"<h1>(.*?)</h1>", p.stdout)[-1] == "Other"
+
+
 def ours():
     """The publication records with a CON member among their authors: those
     the page lists."""
@@ -1537,14 +1562,21 @@ def test_stamped_draws_on_projects_it_is_no_component_of(projects):
 def test_project_descriptions_link_records_by_pid_and_resolve_here(projects):
     """The store writes href="xyzrins:projects/nwb"; none may reach the page."""
     assert 'href="xyzrins:' not in projects
-    bids = projects[projects.index('id="bids"'):]
-    assert 'href="#nwb_"' in bids[:bids.index('<div class="row">')]
+    # DANDI's description names NWB that way (BIDS's did, until the store
+    # pointed that link at nwb2bids, which has no entry on the page)
+    dandi = projects[projects.index('id="dandi"'):]
+    assert 'href="#nwb_"' in dandi[:dandi.index('<div class="row">')]
 
 
 @pytest.mark.ai_generated
 def test_support_is_in_sections_with_a_sidebar():
     out = run("render_support.py").stdout
-    assert re.findall(r"<h1>(.*?)</h1>", out) == ["Institutional", "Federal", "Corporate"]
+    heads = re.findall(r"<h1>(.*?)</h1>", out)
+    assert heads[:3] == ["Institutional", "Federal", "Corporate"]
+    # The Neuro's prize, once the pinned store has it; never "Other", where
+    # a funder goes that SECTOR has yet to be told about.  That makes this
+    # test, on the store update's pull request, what asks for the new entry.
+    assert heads[3:] in ([], ["Non-profit"])
     assert '<meta name="table_of_contents" content="true" />' in out
     # a funder's heading is a link to the funder, so not a sidebar entry
     assert '<h2 data-hidden-from-toc="true"><a href="https://www.nih.gov">' in out
