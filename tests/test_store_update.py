@@ -56,6 +56,18 @@ def test_candidate_urls_cover_both_layouts_of_every_remote():
 
 
 @pytest.mark.skipif(not shutil.which("git-annex"), reason="needs git-annex")
+def test_recorded_urls_are_the_http_ones_the_store_has_for_a_key(tmp_path):
+    key = "SHA256E-s3--ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.png"
+    git("init", "-q", str(tmp_path), cwd=tmp_path)
+    git("annex", "init", "-q", "store", cwd=tmp_path)
+    assert register_store_urls.recorded_urls(tmp_path, key) == []
+    for url in ("https://example.org/logo.png", "https://example.net/l.png"):
+        git("annex", "registerurl", key, url, cwd=tmp_path)
+    assert sorted(register_store_urls.recorded_urls(tmp_path, key)) == [
+        "https://example.net/l.png", "https://example.org/logo.png"]
+
+
+@pytest.mark.skipif(not shutil.which("git-annex"), reason="needs git-annex")
 @pytest.mark.parametrize("diverged", [False, True])
 def test_fold_merges_the_update_s_urls_into_git_annex(tmp_path, diverged):
     """`store-update fold`: store-update/git-annex ends up in git-annex, and goes."""
