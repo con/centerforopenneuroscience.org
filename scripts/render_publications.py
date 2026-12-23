@@ -24,6 +24,7 @@ import argparse
 import html
 import json
 import pathlib
+import re
 import sys
 import unicodedata
 
@@ -208,6 +209,12 @@ def labels(e):
     return out
 
 
+# CONTube, at its own host and where it was before
+# (datasets.datalad.org/centerforopenneuroscience/contube); the same test is
+# in theme/static/js/publications.js
+CONTUBE = re.compile(r"contube|//tube\.centerforopenneuroscience\.org/", re.I)
+
+
 def alts(e):
     """"(PDF) (📺 CONTube)" after the title, as the Talks site has them, and
     the data it analyses, "[OPENNEURO:ds000233]", as YOH's CV has it."""
@@ -215,7 +222,7 @@ def alts(e):
     if e["pdf"]:
         out.append(("PDF", e["pdf"]))
     if e["video"]:
-        out.append(("\U0001F4FA " + ("CONTube" if "contube" in e["video"].lower()
+        out.append(("\U0001F4FA " + ("CONTube" if CONTUBE.search(e["video"])
                                        else "video"), e["video"]))
     tags = [tuple(t) for t in e["datasets"]]
     return ("".join(f' (<a class="pub-alt" href="{html.escape(h)}">{html.escape(t)}</a>)'

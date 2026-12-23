@@ -1330,7 +1330,7 @@ def test_publications_filter_and_load_on_demand_in_a_browser(served_site):
             assert len(pg.query_selector_all(
                 f"{d} .pub-slot li > .pub-type:first-child")) == n
             # and links each recording, as the Talks site does
-            assert pg.query_selector_all(f"{d} .pub-slot li a.pub-alt[href*=contube]")
+            assert pg.query_selector_all(f"{d} .pub-slot li a.pub-alt[href*='tube.centerforopenneuroscience.org']")
         assert not errors, errors
         browser.close()
 
@@ -1354,7 +1354,7 @@ def test_every_publication_has_a_year_and_a_talk_without_slides_links_its_record
     talk = next(e for e in data["publications"]
                 if e["title"].startswith("DataLad-Registry: Bringing Benefits"))
     assert talk["url"] == talk["video"]
-    assert "contube" in talk["url"]
+    assert "tube.centerforopenneuroscience.org" in talk["url"]
 
 
 @pytest.mark.ai_generated
