@@ -1744,3 +1744,29 @@ def test_an_orcid_is_linked_once_wherever_the_record_keeps_it(identifiers, attri
     }
     assert contact_links(person) == [
         '<a href="https://orcid.org/0000-0002-1500-2143" class="orcid">ORCID</a>']
+
+
+@pytest.mark.ai_generated
+def test_a_project_shows_its_rrid_as_text_to_copy(projects):
+    """An RRID is cited by pasting it into a paper, so the page shows the
+    identifier itself, `RRID:SCR_003931`, as text of its own -- not inside
+    the link, where a click would navigate instead of selecting -- next to
+    a chip that leads to the registry's record."""
+    import render_projects
+
+    strip = re.search(r'<h2 id="datalad">.*?<p class="project-meta"><small>(.*?)</small>',
+                      projects, re.S).group(1)
+    assert ('<a href="https://scicrunch.org/resolver/RRID:SCR_003931" class="rrid" '
+            'title="DataLad RRID record">DataLad RRID record</a>'
+            '<span class="rrid-id">RRID:SCR_003931</span></span>') in strip
+    shown = re.findall(r'class="rrid" [^>]*>[^<]*</a><span class="rrid-id">([^<]+)</span>',
+                       projects)
+    assert len(shown) > 10 and len(shown) == projects.count('class="rrid-id"')
+    assert all(re.fullmatch(r"RRID:SCR_\d{6}", r) for r in shown), shown
+
+    rrid_of = render_projects.rrid_of
+    assert rrid_of({"identifiers": [{"notation": "datalad"},
+                                    {"notation": "RRID:AB_2298772"}]}) == "RRID:AB_2298772"
+    for other in ({}, {"identifiers": [{"notation": "SCR_003931"}]},
+                  {"identifiers": [{"notation": 'RRID:"><script>'}]}):
+        assert rrid_of(other) is None

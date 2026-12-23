@@ -200,6 +200,9 @@ dd {
 .contact .github {
   background-image: url("../img/contact/github.svg");
 }
+.contact .rrid {
+  background-image: url("../img/contact/rrid.svg");
+}
 .contact .orcid {
   background-image: url("../img/contact/orcid.svg");
 }
@@ -1011,6 +1014,23 @@ ul>.list-group-item:before {
 .projects .project-meta .contact a:first-child { margin-left: .7em; }
 .projects .project-meta .contact a:focus-visible {
   outline: 2px solid #337ab7; outline-offset: 2px;
+}
+
+/* A project's RRID: a chip like the others, linking to the registry's
+   record, then the identifier itself as text to copy into a paper.  The
+   text is not a link, so a click selects it instead of navigating, and
+   `user-select: all` makes that click take exactly "RRID:SCR_003931". */
+.projects .project-meta .contact { white-space: nowrap; }  /* chips and RRID wrap together */
+.projects .project-meta .contact .rrid {
+  -webkit-user-select: none; user-select: none;  /* its hidden label stays out of a copy */
+}
+.projects .project-meta .contact .rrid:focus-visible { outline-offset: 0; }  /* clear of the text */
+.projects .project-meta .rrid-id {
+  display: inline-block;            /* a triple click stops at its edges */
+  margin-left: .15em;
+  color: #666;                      /* 5.7:1 on white; the line's #999 is not enough for text to cite */
+  cursor: text;
+  -webkit-user-select: all; user-select: all;
 }
 
 /* External-link / lock marks on navbar items: sized to the uppercase
