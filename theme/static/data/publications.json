@@ -68,7 +68,7 @@
   ],
   "hed": [
    "HED",
-   "https://www.hedtags.org"
+   "/projects#hed_"
   ],
   "heudiconv": [
    "HeuDiConv",
@@ -295,6 +295,10 @@
   "soichi-hayashi": [
    "Soichi Hayashi",
    "/whoweare#soichi_hayashi_"
+  ],
+  "tek-raj-chhetri": [
+   "Tek Raj Chhetri",
+   "/whoweare#tek_raj_chhetri_"
   ],
   "tor-wager": [
    "Tor D. Wager",
@@ -1696,7 +1700,7 @@
    "authors": [
     [
      "Tek Raj Chhetri",
-     null
+     "/whoweare#tek_raj_chhetri_"
     ],
     [
      "Yaroslav O. Halchenko",
@@ -1732,7 +1736,68 @@
    "people": [
     "yaroslav-halchenko",
     "satrajit-ghosh",
-    "dorota-jarecka"
+    "dorota-jarecka",
+    "tek-raj-chhetri"
+   ],
+   "objectives": [],
+   "pdf": null,
+   "video": null,
+   "preprint_url": null,
+   "datasets": [
+    [
+     "DATASET",
+     "https://zenodo.org/records/14879204"
+    ]
+   ]
+  },
+  {
+   "title": "Dataset: Bridging the Scientific Knowledge Gap and Reproducibility: A Survey of Provenance, Assertion and Evidence Ontologies",
+   "url": "https://zenodo.org/records/14879204",
+   "date": "2025-02-16",
+   "year": "2025",
+   "type": "dataset",
+   "venue": null,
+   "authors": [
+    [
+     "Tek Raj Chhetri",
+     "/whoweare#tek_raj_chhetri_"
+    ],
+    [
+     "Yaroslav Halchenko",
+     "/whoweare#yaroslav_o_halchenko_"
+    ],
+    [
+     "Dorota Jarecka",
+     "/whoweare#dorota_jarecka_"
+    ],
+    [
+     "Puja Trivedi",
+     null
+    ],
+    [
+     "Satrajit Ghosh",
+     "/whoweare#satrajit_ghosh_"
+    ],
+    [
+     "Patrick Ray",
+     null
+    ],
+    [
+     "Lydia Ng",
+     null
+    ]
+   ],
+   "authors_complete": true,
+   "authors_count": 7,
+   "preprint": false,
+   "accession": null,
+   "doi": "10.5281/zenodo.14879204",
+   "projects": [],
+   "people": [
+    "tek-raj-chhetri",
+    "yaroslav-halchenko",
+    "dorota-jarecka",
+    "satrajit-ghosh"
    ],
    "objectives": [],
    "pdf": null,

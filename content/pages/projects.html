@@ -368,7 +368,7 @@
 		<figure>
 		  <a href="https://github.com/ReproNim/containers"><img src="/theme/img/projects/repronim-containers/logo.svg" alt="ReproNim/containers" class="pull-right" /></a>
 		</figure>
-		<p> <a href="https://github.com/ReproNim/containers">ReproNim/containers</a> is a <a href="#datalad_">DataLad</a> dataset providing a ready-to-use "distribution" of containerized neuroimaging environments (Singularity images) for reproducible analysis. It collects a curated set of containers — including those used by <a href="#heudiconv___reproin_">HeuDiConv</a> and the broader <a href="http://repronim.org">ReproNim</a> ecosystem — and exposes them via the <code>///repronim/containers</code> DataLad dataset path, making it trivial to pin and share exact software environments alongside data and workflows. </p>
+		<p> <a href="https://github.com/ReproNim/containers">ReproNim/containers</a> is a <a href="#datalad_">DataLad</a> dataset providing a ready-to-use "distribution" of containerized neuroimaging environments (Singularity images) for reproducible analysis. It collects a curated set of containers — including those used by <a href="#heudiconv___reproin_">HeuDiConv</a> and the broader <a href="http://repronim.org">ReproNim</a> ecosystem — and exposes them via the <code>///repronim/containers</code> DataLad dataset path, making it trivial to pin and share exact software environments alongside data and workflows. Included as a subdataset, it becomes a building block of research objects that follow the <a href="#stamped_principles_">STAMPED</a> principles. </p>
 		<details class="people">
 		  <summary>3 people</summary>
 		  <ul class="people-list">
@@ -631,6 +631,25 @@
 	  </div>
 	<h1>Standards</h1>
 	  <div class="row">
+		<h2 id="neuroschema">NeuroSchema</h2>
+		<p class="project-meta"><small>Standards &#183; since 2026 <span class="contact"><a href="https://neuroschema.org/" class="home" title="NeuroSchema home page">NeuroSchema home page</a><a href="https://github.com/sensein/neuroschema" class="github" title="NeuroSchema source">NeuroSchema source</a></span></small></p>
+		<figure>
+		  <a href="https://neuroschema.org/"><img src="/theme/img/projects/neuroschema/logo.png" alt="NeuroSchema" class="pull-right" /></a>
+		</figure>
+		<a href="https://neuroschema.org/">NeuroSchema</a> is a curated catalog of neuroscience ontologies, schemas, vocabularies and data standards, created and led by <a href="/whoweare#tek_raj_chhetri_">Tek Raj Chhetri</a> of the <a href="https://sensein.group">Senseable Intelligence Group</a> as a part of <a href="https://brainkb.org">BrainKB</a>. Entries are evaluated automatically against the FAIR principles, ontology quality, maintenance and community adoption, with the exact version evaluated and full provenance. Its ecosystem graph places the standards in layers and research communities, using the knowledge graph of the BBQS standards paper. We added the standards from our <a href="https://datasets.datalad.org/centerforopenneuroscience/talks/2025-sfn-poster-data-standards.pdf">SfN 2025 poster</a> that the catalog lacked (NIfTI, Psych-DS, NIX, Neurobagel and NeuroBlueprint), and contribute to its entries for <a href="#brain_imaging_data_structure_bids_">BIDS</a> and <a href="#nwb_">NWB</a> and to the links among them.
+		<details class="people">
+		  <summary>2 people</summary>
+		  <ul class="people-list">
+		    <li><a href="/whoweare#yaroslav_o_halchenko_">Yaroslav O. Halchenko</a> &#8212; Contributor</li>
+		    <li><a href="/whoweare#tek_raj_chhetri_">Tek Raj Chhetri</a> &#8212; Creator, Lead</li>
+		  </ul>
+		</details>
+		<details class="graph">
+		  <summary>Graph (1 organization, 2 people, 1 objective)</summary>
+		  <div data-con-graph="" data-controls="compact" data-sources="con" data-root="con:projects/neuroschema" data-depth="1"></div>
+		</details>
+	  </div>
+	  <div class="row">
 		<h2 id="stamped">STAMPED Principles</h2>
 		<p class="project-meta"><small>Standards &#183; since 2026 <span class="contact"><a href="https://stamped-principles.org" class="home" title="STAMPED Principles home page">STAMPED Principles home page</a></span></small></p>
 		<figure>
@@ -685,7 +704,7 @@
 		<figure>
 		  <a href="http://bids.neuroimaging.io"><img src="/theme/img/projects/bids/logo.svg" alt="Brain Imaging Data Structure (BIDS)" class="pull-right" /></a>
 		</figure>
-		<p> <a href="http://bids.neuroimaging.io">BIDS</a> is a project led by a steering group elected by the BIDS community to provide a simple and intuitive way to organize and describe your neuroimaging and behavioral data. </p> <ul> <li> <a href="https://github.com/bids-standard/bids-examples">Example (test) datasets</a> </li> <li> <a href="http://datasets.datalad.org/?dir=/openfmri">Historical OpenfMRI</a> and up-to-date <a href="http://datasets.datalad.org/?dir=/openneuro">OpenNeuro</a> Datasets in DataLad distribution. </li> <li> <a href="https://github.com/bids-dandisets">bids-dandisets</a>: a GitHub organization hosting individual DANDI dandisets converted to BIDS format using <a href="#nwb_">con/nwb2bids</a>, with a <a href="https://github.com/bids-dandisets/dashboard">conversion dashboard</a> tracking the status across all dandisets. </li> </ul>
+		<p> <a href="http://bids.neuroimaging.io">BIDS</a> is a project led by a steering group elected by the BIDS community to provide a simple and intuitive way to organize and describe your neuroimaging and behavioral data. </p> <ul> <li> <a href="https://github.com/bids-standard/bids-examples">Example (test) datasets</a> </li> <li> <a href="http://datasets.datalad.org/?dir=/openfmri">Historical OpenfMRI</a> and up-to-date <a href="http://datasets.datalad.org/?dir=/openneuro">OpenNeuro</a> Datasets in DataLad distribution. </li> <li> <a href="https://github.com/bids-dandisets">bids-dandisets</a>: a GitHub organization hosting individual DANDI dandisets converted to BIDS format using <a href="https://nwb2bids.readthedocs.io/">con/nwb2bids</a>, with a <a href="https://github.com/bids-dandisets/dashboard">conversion dashboard</a> tracking the status across all dandisets. </li> </ul>
 		<details class="components" open="open">
 		  <summary>5 components</summary>
 		  <ul class="component-list">
@@ -916,6 +935,30 @@
 		</details>
 	  </div>
 	  <div class="row">
+		<h2 id="hed">HED</h2>
+		<p class="project-meta"><small>Standards <span class="contact"><a href="https://www.hedtags.org" class="home" title="HED home page">HED home page</a></span></small></p>
+		<figure>
+		  <a href="https://www.hedtags.org"><img src="/theme/img/projects/hed/logo.png" alt="HED" class="pull-right" /></a>
+		</figure>
+		<p>Hierarchical Event Descriptors: a controlled vocabulary and annotation system for describing what happened during an experiment, at the resolution of individual events. The annotation layer BIDS event files carry and NEMAR searches by.</p>
+		<details class="people">
+		  <summary>2 people</summary>
+		  <ul class="people-list">
+		    <li><a href="/whoweare#yaroslav_o_halchenko_">Yaroslav O. Halchenko</a> &#8212; Steering committee member</li>
+		    <li><a href="/whoweare#seyed_yahya_shirazi_">Seyed (Yahya) Shirazi</a> &#8212; Contributor</li>
+		  </ul>
+		</details>
+		<details class="publications" data-pub-filter="project=hed">
+		  <summary>1 publication (1 poster)</summary>
+		  <p class="pub-more"><a href="/publications?project=hed">Search and filter them on the publications page</a></p>
+		  <div class="pub-slot"></div>
+		</details>
+		<details class="graph">
+		  <summary>Graph (1 project, 1 publication, 1 organization, 2 people, 1 objective)</summary>
+		  <div data-con-graph="" data-controls="compact" data-sources="con" data-root="con:projects/hed" data-depth="1"></div>
+		</details>
+	  </div>
+	  <div class="row">
 		<h2 id="nidm">NIDM</h2>
 		<p class="project-meta"><small>Standards <span class="contact"><a href="http://nidm.nidash.org" class="home" title="NIDM home page">NIDM home page</a></span></small></p>
 		<p>A family of specifications for describing neuroimaging experiments, their data and their provenance, built on W3C PROV. NIDM-PROV is its provenance layer, and the ancestor of the provenance work now carried into BIDS as BEP028.</p>
@@ -994,7 +1037,7 @@
 		    <li><a href="https://github.com/ReproNim/reprostim/tree/master/Events">ReproEvents</a>: An event relay device: a single-board microcontroller running micropython that sits between the input peripherals a participant uses and the event recording system, so button presses are timestamped by hardware rather than by whatever the stimulus computer was doing.</li>
 		    <li><a href="https://github.com/ReproNim/reproin">ReproIn</a>: A convention and a setup for naming sequences at the scanner so that conversion to a shareable, version-controlled BIDS dataset needs no human in the loop. Runs on HeuDiConv; deployed at DBIC.</li>
 		    <li><a href="https://reproman.readthedocs.io">ReproMan</a>: Tool for creating and managing reproducible computation environments and executing analyses in them.</li>
-		    <li><a href="#repronim_containers_">ReproNim/containers</a>: ReproNim/containers is a DataLad dataset providing a ready-to-use &quot;distribution&quot; of containerized neuroimaging environments (Singularity images) for reproducible analysis. It collects a curated set of containers — including those used by HeuDiConv and the broader ReproNim ecosystem — and exposes them via the ///repronim/containers DataLad dataset path, making it trivial to pin and share exact software environments alongside data and workflows.</li>
+		    <li><a href="#repronim_containers_">ReproNim/containers</a>: ReproNim/containers is a DataLad dataset providing a ready-to-use &quot;distribution&quot; of containerized neuroimaging environments (Singularity images) for reproducible analysis. It collects a curated set of containers — including those used by HeuDiConv and the broader ReproNim ecosystem — and exposes them via the ///repronim/containers DataLad dataset path, making it trivial to pin and share exact software environments alongside data and workflows. Included as a subdataset, it becomes a building block of research objects that follow the STAMPED principles.</li>
 		  </ul>
 		</details>
 		<details class="people">
