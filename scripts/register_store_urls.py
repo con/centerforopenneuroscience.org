@@ -6,8 +6,10 @@ theme/static/img/, where they are annexed again -- under another key, since
 this repository uses MD5E and the store SHA256E.  When CI makes that copy
 (scripts/store-update) the content of the new key is on the runner only.
 But the same bytes are public on the store's own remotes, so this registers,
-for the new key, the URLs at which those serve the store's key.  `git annex
-get` then fetches the image from any of them and checks it against the key.
+for the new key, the URLs at which those serve the store's key, and the URLs
+the store itself has recorded for it (a logo taken from a project's own site
+may be nowhere else yet).  `git annex get` then fetches the image from any of
+them and checks it against the key.
 
 Only URLs which answer, with the right size, are registered; an image with
 none is an error, since nobody could build a pull request with it.
@@ -21,6 +23,7 @@ what it registered to stdout.  Standard library only.
 """
 import argparse
 import hashlib
+import json
 import http.client
 import pathlib
 import subprocess
@@ -75,15 +78,30 @@ def candidate_urls(remotes, key, hashdirs):
     return [f"{r}/annex/objects/{h}{key}/{key}" for r in remotes for h in hashdirs]
 
 
-def answers(url, size):
-    """Does `url` serve something of `size` bytes?"""
+def recorded_urls(store, key):
+    """HTTP URLs the store's git-annex branch has for a key (its web remote)."""
+    # not run(): whereis fails for a key with no known copy, and still answers
+    out = subprocess.run(["git", "annex", "whereis", "--json", "--key", key],
+                         cwd=store, capture_output=True, text=True).stdout
+    where = json.loads(out) if out.strip() else {}
+    return [u for w in where.get("whereis", []) + where.get("untrusted", [])
+            for u in w.get("urls", [])
+            if u.startswith(("http://", "https://"))]
+
+
+def answers(url, size, sized=False):
+    """Does `url` serve something of `size` bytes?
+
+    sized: the answer must state its size -- for a URL of somebody else's
+    site, whose "not found" may well be a 200 of unstated length.
+    """
     req = urllib.request.Request(url, method="HEAD",
                                  headers={"User-Agent": "con-store-update"})
     for attempt in (1, 2):          # the hosts have spells of 502s
         try:
             with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310
                 n = r.headers.get("Content-Length")
-                return r.status == 200 and (n is None or int(n) == size)
+                return r.status == 200 and (int(n) == size if n else not sized)
         except urllib.error.HTTPError as e:
             if e.code < 500:
                 return False
@@ -128,9 +146,12 @@ def main():
         skey = run("git", "annex", "lookupkey", src, cwd=store).strip()
         hashdirs = [run("git", "annex", "examinekey", f"--format=${{{h}}}", skey, cwd=store)
                     for h in ("hashdirlower", "hashdirmixed")]
-        urls = [u for u in candidate_urls(remotes, skey, hashdirs) if answers(u, size)]
+        ours = candidate_urls(remotes, skey, hashdirs)
+        urls = [u for u in dict.fromkeys(ours + recorded_urls(store, skey))
+                if answers(u, size, sized=u not in ours)]
         if not urls:
-            failed.append(f"{f}: none of the store's remotes serves `{src}` yet")
+            failed.append(f"{f}: neither the store's remotes nor the URLs it has "
+                          f"recorded serve `{src}` yet")
             continue
         for u in urls:
             run("git", "annex", "registerurl", key, u, cwd=a.annex_repo)
