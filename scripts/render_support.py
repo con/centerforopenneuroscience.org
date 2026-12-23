@@ -12,6 +12,7 @@ copy in content/section-intros.yaml.
 """
 import argparse
 import html
+import os
 import sys
 
 from conrecords import INTROS, RECORDS, load_yaml, one, write_page
@@ -22,10 +23,20 @@ FUNDING = "FRAPO:Funding"
 # the funders' logos already in the theme; a funder without one gets its name
 LOGOS = {"ror:01cwqze88": "/theme/img/3rd/nih-logo.png",
          "ror:021nxhr62": "/theme/img/3rd/nsf-logo.gif"}
-# which section of the page a funder belongs in; the records do not say
+# which section of the page a funder belongs in; the records do not say.
+# "Federal" is any country's: NIH and NSF, and Germany's BMBF.
 SECTOR = {"ror:01cwqze88": "Federal", "ror:021nxhr62": "Federal",
-          "xyzrins:organizations/meta": "Corporate"}
-SECTIONS = ["Institutional", "Federal", "Corporate"]
+          "ror:04pz7b180": "Federal",
+          "xyzrins:organizations/meta": "Corporate",
+          "ror:05ghs6f64": "Non-profit"}
+# A funder the store names but SECTOR does not yet know goes under OTHER, and
+# is reported (as a warning annotation in GitHub Actions) without failing: a
+# new grant in the store must not stop the daily update (scripts/store-update).
+# Its pull request then shows the grant under "Other", and
+# test_support_is_in_sections_with_a_sidebar fails there until SECTOR names
+# the funder.
+OTHER = "Other"
+SECTIONS = ["Institutional", "Federal", "Corporate", "Non-profit", OTHER]
 # an award page that the identifier alone determines
 AWARD_URL = {"ror:021nxhr62": "https://www.nsf.gov/awardsearch/showAward?AWD_ID={}"}
 
@@ -70,17 +81,18 @@ def render():
     for f in sorted((RECORDS / "XYZOrganization").glob("*.yaml")):
         d = load_yaml(f)
         funders[d["pid"]] = d
-    grants, skipped = {}, []
+    grants, skipped, unsorted = {}, [], set()
     for f in sorted((RECORDS / "XYZGrant").glob("*.yaml")):
         g = load_yaml(f)
-        who = [a["object"] for a in g.get("attributed_to") or []
-               if FUNDER in (a.get("roles") or [])]
-        if not who or who[0] not in funders:
-            skipped.append((f.stem, f"no known funder ({who})"))
+        named = [a["object"] for a in g.get("attributed_to") or []
+                 if FUNDER in (a.get("roles") or [])]
+        # a grant is listed once, under the first of its funders with a record
+        who = [pid for pid in named if pid in funders]
+        if not who:
+            skipped.append((f.stem, f"no known funder ({named})"))
             continue
         if who[0] not in SECTOR:
-            skipped.append((f.stem, f"funder {who[0]} is in no section of SECTOR"))
-            continue
+            unsorted.add(who[0])
         grants.setdefault(who[0], []).append(g)
     funds = funded_projects(page_anchors())
     intros = (load_yaml(INTROS) if INTROS.exists() else {}).get("support", {})
@@ -105,11 +117,14 @@ def render():
     if intros.get("Institutional"):
         out.append(intros["Institutional"].rstrip())
     # by section; within one, the funder with the most grants first
-    order = sorted(grants, key=lambda p: (SECTIONS.index(SECTOR[p]), -len(grants[p]), p))
+    def sector(pid):
+        return SECTOR.get(pid, OTHER)
+
+    order = sorted(grants, key=lambda p: (SECTIONS.index(sector(p)), -len(grants[p]), p))
     section = "Institutional"
     for pid in order:
-        if SECTOR[pid] != section:
-            section = SECTOR[pid]
+        if sector(pid) != section:
+            section = sector(pid)
             out.append(f'\t<h1>{section}</h1>')
         d = funders[pid]
         name = d.get("name") or d.get("display_label")
@@ -139,6 +154,11 @@ def render():
             out.append('\t\t<li>' + ' '.join(bits) + '</li>')
         out += ['\t  </ul>', '\t</div>']
     out += ['  </section>', '</body>', '', '</html>']
+    for pid in sorted(unsorted):
+        # an annotation on the run where there is one, else a plain note
+        lead = "::warning::" if os.environ.get("GITHUB_ACTIONS") else "NOTE "
+        print(f"{lead}funder {pid} is in no section of SECTOR in "
+              f"scripts/render_support.py; listed under {OTHER!r}", file=sys.stderr)
     return "\n".join(out) + "\n", skipped
 
 

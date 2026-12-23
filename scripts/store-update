@@ -90,7 +90,7 @@ probe() {
         say "The update to ${target:0:7} was proposed and closed; waiting for the store to move."
         return
       fi
-    elif git log --format=%ce "origin/$base..$tip" | grep -qvxF "$BOT_EMAIL"; then
+    elif grep -qvxF "$BOT_EMAIL" < <(git log --format=%ce "origin/$base..$tip"); then
       say "#$pr has commits not made by this workflow; left alone."
       return
     elif $proposed && git merge-base --is-ancestor "origin/$base" "$tip"; then
