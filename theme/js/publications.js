@@ -231,7 +231,7 @@
   function alts(e) {
     var out = [];
     if (e.pdf) out.push(["PDF", e.pdf]);
-    if (e.video) out.push([(/contube/i.test(e.video) ? "\uD83D\uDCFA CONTube" : "\uD83D\uDCFA video"), e.video]);
+    if (e.video) out.push([(/contube|\/\/tube\.centerforopenneuroscience\.org\//i.test(e.video) ? "\uD83D\uDCFA CONTube" : "\uD83D\uDCFA video"), e.video]);
     var tags = (e.datasets || []).slice();
     return out.map(function (a) {
       return ' (<a class="pub-alt" href="' + esc(local(a[1])) + '">' + esc(a[0]) + "</a>)";
