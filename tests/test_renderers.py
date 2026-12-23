@@ -1099,7 +1099,7 @@ def test_support_lists_every_grant_under_its_funder():
     grants = list((STORE / "metadata/records/XYZGrant").glob("*.yaml"))
     # one per grant, and CCN's hosting in the same markup
     assert out.count('<span class="grant-title">') == len(grants) + 1
-    nsf = out[out.index("nsf-logo"):]
+    nsf = out[out.index("organizations/nsf/logo"):]
     assert "showAward?AWD_ID=1429999" in nsf
     assert "reporter.nih.gov/project-details/8999833" in out
     # instruments name their funding as projects do, and are listed too
@@ -1125,8 +1125,9 @@ def test_a_grant_without_a_known_funder_is_reported_not_silent(store_copy):
 
 @pytest.mark.ai_generated
 def test_a_funder_new_to_the_page_is_listed_not_fatal(store_copy):
-    """A grant from a funder SECTOR does not know must not stop the build:
-    the daily store update failed on BMBF and The Neuro."""
+    """A grant from a funder whose record does not say what it is (NITRC has
+    no dcterms:type) must not stop the build: the daily store update failed
+    on BMBF and The Neuro when the sections were a table in the script."""
     org = store_copy / "metadata/records/XYZOrganization/nitrc.yaml"
     pid = yaml.safe_load(org.read_text())["pid"]
     f = store_copy / "metadata/records/XYZGrant/nsf-1429999.yaml"
@@ -1144,6 +1145,37 @@ def test_a_funder_new_to_the_page_is_listed_not_fatal(store_copy):
     other = p.stdout[p.stdout.index("<h1>Other</h1>"):]
     assert "NITRC" in other and "DataGit" in other
     assert re.findall(r"<h1>(.*?)</h1>", p.stdout)[-1] == "Other"
+
+
+@pytest.mark.ai_generated
+def test_a_funders_section_and_logo_come_from_the_store(store_copy):
+    """The section is read from the organization's dcterms:type and the logo
+    from the store's content/organizations/<record>/, neither from a table."""
+    bmbf_logos = store_copy / "content/organizations/bmbf"
+    for f in bmbf_logos.glob("logo.*"):    # none today; the store may add one
+        f.unlink()
+    out = run("render_support.py", store=store_copy).stdout
+    federal = out[out.index("<h1>Federal</h1>"):out.index("<h1>Corporate</h1>")]
+    assert re.search(r'<img src="/theme/img/organizations/nih/logo\.\w+" alt="" />',
+                     federal)
+    assert "Federal Ministry of Education and Research" in federal
+    # without a logo in the store the slot stays, empty
+    bmbf = federal[federal.index("https://www.bmbf.de"):]
+    assert bmbf.index('class="no-logo"') < bmbf.index("Federal Ministry")
+
+    f = store_copy / "metadata/records/XYZOrganization/bmbf.yaml"
+    d = yaml.safe_load(f.read_text())
+    for a in d["attributes"]:
+        if a["predicate"] == "dcterms:type" and a["value"] == "government":
+            a["value"] = "company"
+    f.write_text(yaml.safe_dump(d))
+    logo = bmbf_logos / "logo.svg"
+    logo.parent.mkdir(parents=True, exist_ok=True)
+    logo.write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    out = run("render_support.py", store=store_copy).stdout
+    corporate = out[out.index("<h1>Corporate</h1>"):out.index("<h1>Non-profit</h1>")]
+    assert "Federal Ministry of Education and Research" in corporate
+    assert '<img src="/theme/img/organizations/bmbf/logo.svg" alt="" />' in corporate
 
 
 def ours():
@@ -1650,11 +1682,10 @@ def test_project_descriptions_link_records_by_pid_and_resolve_here(projects):
 def test_support_is_in_sections_with_a_sidebar():
     out = run("render_support.py").stdout
     heads = re.findall(r"<h1>(.*?)</h1>", out)
-    assert heads[:3] == ["Institutional", "Federal", "Corporate"]
-    # The Neuro's prize, once the pinned store has it; never "Other", where
-    # a funder goes that SECTOR has yet to be told about.  That makes this
-    # test, on the store update's pull request, what asks for the new entry.
-    assert heads[3:] in ([], ["Non-profit"])
+    # never "Other", where a funder goes whose record has no dcterms:type
+    # the page knows.  That makes this test, on the store update's pull
+    # request, what asks for the store to say what the new funder is.
+    assert heads == ["Institutional", "Federal", "Corporate", "Non-profit"]
     assert '<meta name="table_of_contents" content="true" />' in out
     # a funder's heading is a link to the funder, so not a sidebar entry
     assert '<h2 data-hidden-from-toc="true"><a href="https://www.nih.gov">' in out
